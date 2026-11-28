@@ -1,0 +1,64 @@
+# Decisiones técnicas y evidencias
+
+Actualizado: 28 de noviembre de 2026.
+
+> Los dos PDF oficiales del profesor no estaban disponibles al construir esta primera versión. Las decisiones
+> siguientes salen del LEEME de los datos y del README del repositorio; deben contrastarse con los PDF
+> (nombres de recursos, capas exigidas, formato de entregables) antes de la entrega.
+
+## 1. Región operativa: us-east-2 (Ohio)
+La arquitectura propone us-east-1, pero un SCP deniega explícitamente AWS Glue allí. Las mismas consultas
+funcionan en us-east-2. Neon también se creó en us-east-2 para mantener baja la latencia.
+**Pendiente:** confirmar la aceptación del cambio con el docente (por escrito) y adjuntar la respuesta.
+
+## 2. Verificación local sin costo
+Todo el flujo se probó en el equipo, con la base restaurada en un PostgreSQL 16 desechable (Docker) y Spark 3.5.4
+en Docker. Esto valida el código; **no** reemplaza el despliegue en AWS/Neon.
+
+| Paso | Comando | Resultado verificado |
+|---|---|---|
+| Restauración (`pg_restore`, mismo comando del LEEME) | `scripts/restaurar_neon.ps1` | 14 tablas; factura 648 246, detalle 2 360 406, pago 673 044, cliente 120 011 (coinciden); 624 MB |
+| Landing | `scripts/cargar_landing.py` | 14 tablas OLTP + 3 catálogos + lotes 01 y 02 |
+| Bronze / Silver / Gold | `scripts/ejecutar_pipeline_local.ps1` | ver sección 4 |
+| Pruebas unitarias de reglas | `ejecutar_pipeline_local.ps1 -Pruebas` | 8 pasan (Spark) |
+| API | `pytest tests/test_api.py` | 8 pasan, incluida una consulta contra el DW local |
+
+## 3. Reglas de calidad (Silver)
+Implementadas en `glue/ceiba_etl/silver_rules.py`:
+- **R1** Una fila por llave de negocio; gana el mayor `updated_at`; en empate, la fuente más reciente (lote_02 > lote_01 > oltp).
+- **R2** Detalle y pagos se toman de la fuente de la versión ganadora de la factura.
+- **R3** Documentos: tipo en mayúsculas y sin espacios sobrantes; vacío = nulo.
+- **R4** `cufe` vacío = contingencia; cliente vacío = consumidor final (`cliente_key = 0`).
+- **R5** Facturas anuladas (`estado = A`) se conservan en Silver y se **excluyen** de los hechos de Gold.
+- **R6** `cod_municipio_dane` se valida contra DIVIPOLA.
+- Formatos distintos entre fuentes: CSV con offset (`-05`), OLTP en UTC (`+00`), JSON ISO (`Z`) → todo a UTC;
+  la fecha de negocio se calcula en `America/Bogota`.
+
+Hallazgos de los lotes (perfilado): ~600 filas de cada lote son facturas de meses anteriores (llegadas tardías o
+cambios de estado de facturas ya presentes en la base), hay 161 facturas duplicadas exactas en el lote 01 y
+160 en el lote 02 (4 con total distinto), 599 líneas de detalle repetidas, y solo 1 llave coincide entre lotes 01 y 02.
+
+## 4. Resultados del pipeline local
+| Métrica | Valor |
+|---|---:|
+| Facturas de entrada (OLTP + lote 01 + lote 02) | 728 875 |
+| Facturas en Silver | 727 721 |
+| Duplicados / versiones antiguas eliminadas | 1 154 |
+| Facturas anuladas | 7 513 |
+| Facturas en contingencia | 9 557 |
+| Detalle sin factura / factura sin detalle | 0 / 0 |
+| `fact_ventas` (líneas) | 2 630 521 |
+| Suma de líneas = suma de cabeceras (no anuladas) | 109 992 260 304,71 (idéntica) |
+| Ventas sin dimensión asociada (tienda, producto, cliente, fecha) | 0 |
+
+## 5. Riesgos abiertos
+1. **Tamaño del DW**: cargado, el modelo estrella ocupa ~625 MB. Si el proyecto Neon `ceiba-dw` tiene un límite menor
+   (algunos planes gratuitos dan 0,5 GB), habrá que agregar `fact_ventas` (por día/tienda/producto) o quitar índices.
+   Verificar el límite real en Neon antes de cargar.
+2. **Permisos de creación en AWS** sin comprobar. `terraform plan` solo prueba lectura; el primer `apply` puede
+   fallar por SCP o IAM (en especial `aws_budgets_budget` e IAM).
+3. **Costo**: Glue cobra por DPU-hora; cada job está limitado a 30 min y 2 workers. Ejecutar de uno en uno y revisar el presupuesto.
+4. **Lote 03**: está en el zip pero NO se carga (`cargar_landing.py` aborta si se solicita). Sus formatos
+   (separador `;`, decimales con coma, fechas dd/mm/aaaa, nombres de columna distintos y novedades de tiendas/cajas/horarios)
+   se resolverán en la sustentación.
+5. **Datos personales**: `dim_cliente` no incluye email ni celular.

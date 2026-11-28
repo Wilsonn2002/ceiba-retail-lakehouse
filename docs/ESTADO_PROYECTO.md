@@ -4,10 +4,15 @@
 
 ## Progreso estimado
 
-- Primer entregable: 32%.
-- Proyecto completo: 22%.
+- Primer entregable: 52%.
+- Proyecto completo: 42%.
 
-Los porcentajes corresponden a una estimación interna del equipo.
+Los porcentajes corresponden a una estimación interna del equipo. El código de Landing, Bronze, Silver,
+Gold, API y prototipo está construido y verificado **en local**; lo que sigue contando como pendiente es
+todo lo que debe existir en AWS y Neon (ver `DECISIONES_TECNICAS.md`).
+
+Verificado en local (sin AWS ni Neon): restauración del dump (conteos exactos), Landing, Bronze, Silver, Gold,
+carga del DW, endpoint `/ventas/mensuales`, prototipo de tablero y `terraform validate`.
 
 ## Primer entregable - 30 de noviembre
 
@@ -21,23 +26,23 @@ Los porcentajes corresponden a una estimación interna del equipo.
 - [x] Autenticación mediante AWS CLI.
 - [x] Verificación de consultas a servicios AWS.
 - [x] Creación del proyecto Neon ceiba-oltp.
-- [ ] Restauración de la base transaccional.
-- [ ] Validación de los conteos en PostgreSQL.
-- [ ] Configuración de alertas de presupuesto.
-- [ ] Infraestructura base con Terraform.
-- [ ] Implementación de Landing.
-- [ ] Implementación de Bronze.
-- [ ] Prototipo del dashboard.
+- [ ] Restauración de la base transaccional en Neon (scripts listos y probados en PostgreSQL local; falta ejecutarlos contra ceiba-oltp).
+- [ ] Validación de los conteos en Neon (en local coinciden con el LEEME).
+- [ ] Configuración de alertas de presupuesto (`terraform/budgets.tf` escrito, sin aplicar).
+- [ ] Infraestructura base con Terraform (validada con `terraform validate`; sin `apply`).
+- [ ] Implementación de Landing (generada en local; falta subirla a S3).
+- [ ] Implementación de Bronze (job probado en local; falta ejecutarlo en Glue).
+- [x] Prototipo del dashboard (`frontend/prototipo`, datos agregados reales).
 - [ ] Evidencias del primer entregable.
 
 ## Segundo entregable - 2 de diciembre
 
-- [ ] Procesamiento de los lotes 01 y 02.
-- [ ] Estandarización de los datos.
-- [ ] Deduplicación en Silver.
+- [ ] Procesamiento de los lotes 01 y 02 (probado en local; falta Glue).
+- [ ] Estandarización de los datos (reglas R1 a R6 con 8 pruebas unitarias; falta Glue).
+- [ ] Deduplicación en Silver (1 154 duplicados eliminados en local; falta Glue).
 - [ ] Validaciones mediante Athena.
-- [ ] Modelo estrella en Gold.
-- [ ] Primer endpoint de la API.
+- [ ] Modelo estrella en Gold (generado y conciliado en local; falta Glue).
+- [ ] Primer endpoint de la API (`lambda/api`, probado contra un DW local; falta desplegar Lambda y API Gateway).
 
 ## Sustentación final - 9 de diciembre
 
