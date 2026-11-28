@@ -1,6 +1,7 @@
 # Datos originales del profesor
 /drive/
 /data/
+/datalake/
 *.pgdump
 *.csv
 *.jsonl
@@ -47,3 +48,5 @@ dist/
 *.tmp
 .DS_Store
 Thumbs.db
+# Artefactos de build de Terraform
+terraform/.build/
