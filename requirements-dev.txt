@@ -1,0 +1,6 @@
+# Entorno local (python -m venv .venv). Los jobs de Glue usan el Spark de AWS o la imagen Docker.
+pandas
+pyarrow
+openpyxl
+psycopg[binary]
+pytest
