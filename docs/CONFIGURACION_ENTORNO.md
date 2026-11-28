@@ -25,6 +25,21 @@ Herramientas instaladas y verificadas en el equipo inicial:
 Para el procesamiento PySpark se utilizará un entorno compatible
 con la versión seleccionada de AWS Glue.
 
+### Segundo equipo (Duvan Bonilla)
+
+Verificado el 28 de noviembre de 2026 tras instalar con winget:
+
+| Herramienta | Versión |
+|---|---|
+| Git | 2.54.0 |
+| Docker | 29.9.3 (motor verificado con hello-world) |
+| AWS CLI | 2.42.5 |
+| Terraform | 1.17.2 |
+| GitHub CLI | 2.106.0 |
+
+Acceso al repositorio verificado con la cuenta BonillaDuvan
+(permiso WRITE).
+
 ## 2. Repositorio GitHub
 
 Repositorio público:
