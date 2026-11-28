@@ -1,0 +1,204 @@
+{
+ "meses": [
+  {
+   "anio_mes": "2025-01",
+   "venta": 4579629101,
+   "facturas": 30479,
+   "meta": 4863400000
+  },
+  {
+   "anio_mes": "2025-02",
+   "venta": 4147125426,
+   "facturas": 27161,
+   "meta": 4390900000
+  },
+  {
+   "anio_mes": "2025-03",
+   "venta": 4829789106,
+   "facturas": 32684,
+   "meta": 5112000000
+  },
+  {
+   "anio_mes": "2025-04",
+   "venta": 4881156946,
+   "facturas": 32080,
+   "meta": 5135700000
+  },
+  {
+   "anio_mes": "2025-05",
+   "venta": 5388802539,
+   "facturas": 35900,
+   "meta": 5719700000
+  },
+  {
+   "anio_mes": "2025-06",
+   "venta": 5341728904,
+   "facturas": 35453,
+   "meta": 5668700000
+  },
+  {
+   "anio_mes": "2025-07",
+   "venta": 5346197303,
+   "facturas": 35062,
+   "meta": 5675200000
+  },
+  {
+   "anio_mes": "2025-08",
+   "venta": 5419227634,
+   "facturas": 36575,
+   "meta": 5762400000
+  },
+  {
+   "anio_mes": "2025-09",
+   "venta": 5092247812,
+   "facturas": 34370,
+   "meta": 5415600000
+  },
+  {
+   "anio_mes": "2025-10",
+   "venta": 5720617449,
+   "facturas": 37123,
+   "meta": 6067700000
+  },
+  {
+   "anio_mes": "2025-11",
+   "venta": 5862648265,
+   "facturas": 38293,
+   "meta": 6205700000
+  },
+  {
+   "anio_mes": "2025-12",
+   "venta": 7722597213,
+   "facturas": 49711,
+   "meta": 8180800000
+  },
+  {
+   "anio_mes": "2026-01",
+   "venta": 5377875001,
+   "facturas": 34914,
+   "meta": 5686600000
+  },
+  {
+   "anio_mes": "2026-02",
+   "venta": 4772152093,
+   "facturas": 30353,
+   "meta": 5064400000
+  },
+  {
+   "anio_mes": "2026-03",
+   "venta": 5644329096,
+   "facturas": 36263,
+   "meta": 6002400000
+  },
+  {
+   "anio_mes": "2026-04",
+   "venta": 5782341492,
+   "facturas": 36656,
+   "meta": 6166000000
+  },
+  {
+   "anio_mes": "2026-05",
+   "venta": 6128868054,
+   "facturas": 40076,
+   "meta": 6502300000
+  },
+  {
+   "anio_mes": "2026-06",
+   "venta": 5957162748,
+   "facturas": 38557,
+   "meta": 6300300000
+  },
+  {
+   "anio_mes": "2026-07",
+   "venta": 6031208205,
+   "facturas": 39435,
+   "meta": 6405300000
+  },
+  {
+   "anio_mes": "2026-08",
+   "venta": 5966555915,
+   "facturas": 39063,
+   "meta": 6314700000
+  }
+ ],
+ "top_tiendas_2026_08": [
+  {
+   "tienda": "Ceiba Hiper Las Américas",
+   "departamento": "Bogotá, D.C.",
+   "venta": 191753371,
+   "cumplimiento": 96.1
+  },
+  {
+   "tienda": "Ceiba Hiper El Prado",
+   "departamento": "Cundinamarca",
+   "venta": 190000971,
+   "cumplimiento": 97.5
+  },
+  {
+   "tienda": "Ceiba Hiper Cedritos",
+   "departamento": "Bogotá, D.C.",
+   "venta": 160076105,
+   "cumplimiento": 90.4
+  },
+  {
+   "tienda": "Ceiba Hiper Galerías",
+   "departamento": "Bogotá, D.C.",
+   "venta": 142569205,
+   "cumplimiento": 95.9
+  },
+  {
+   "tienda": "Ceiba Hiper Santa Isabel",
+   "departamento": "Bogotá, D.C.",
+   "venta": 139441036,
+   "cumplimiento": 92.0
+  },
+  {
+   "tienda": "Ceiba Hiper Niza",
+   "departamento": "Bogotá, D.C.",
+   "venta": 136370372,
+   "cumplimiento": 91.8
+  },
+  {
+   "tienda": "Ceiba Hiper Tintal",
+   "departamento": "Bogotá, D.C.",
+   "venta": 132977490,
+   "cumplimiento": 98.1
+  },
+  {
+   "tienda": "Ceiba Hiper Castilla",
+   "departamento": "Bogotá, D.C.",
+   "venta": 120119308,
+   "cumplimiento": 96.4
+  },
+  {
+   "tienda": "Ceiba Hiper Manrique",
+   "departamento": "Antioquia",
+   "venta": 117335383,
+   "cumplimiento": 94.5
+  },
+  {
+   "tienda": "Ceiba Hiper Sur",
+   "departamento": "Córdoba",
+   "venta": 111117837,
+   "cumplimiento": 91.0
+  }
+ ],
+ "por_canal": [
+  {
+   "canal": "TIE",
+   "venta": 86520047830
+  },
+  {
+   "canal": "ECO",
+   "venta": 10594000807
+  },
+  {
+   "canal": "APP",
+   "venta": 9855139543
+  },
+  {
+   "canal": "DOM",
+   "venta": 3023072125
+  }
+ ]
+}

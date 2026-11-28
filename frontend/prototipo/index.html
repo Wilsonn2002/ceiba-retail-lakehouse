@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceiba Retail · Prototipo de tablero</title>
+<style>
+  :root { --fondo:#f6f7f9; --tarjeta:#fff; --texto:#1c2430; --suave:#667085; --acento:#1f7a5c; --alerta:#c0392b; --borde:#e3e6eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
+  header { padding:20px 28px; background:var(--tarjeta); border-bottom:1px solid var(--borde); }
+  h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; color:var(--suave); font-size:13px; }
+  main { max-width:1100px; margin:24px auto; padding:0 20px; display:grid; gap:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+  .card { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:16px 18px; }
+  .kpi b { display:block; font-size:24px; margin-top:4px; } .kpi span { color:var(--suave); font-size:13px; }
+  h2 { font-size:15px; margin:0 0 12px; }
+  .fila { display:grid; grid-template-columns:200px 1fr 120px; gap:10px; align-items:center; margin:7px 0; font-size:13px; }
+  .barra { background:#edf0f3; border-radius:4px; height:14px; overflow:hidden; }
+  .barra i { display:block; height:100%; background:var(--acento); }
+  .barra i.bajo { background:var(--alerta); }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  svg { width:100%; height:200px; } .nota { color:var(--suave); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ceiba Retail · Ventas</h1>
+  <p>Prototipo con datos reales agregados del Data Warehouse (histórico a agosto de 2026). Valores en COP con IVA incluido.</p>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <section class="card"><h2>Venta mensual</h2><svg id="serie" viewBox="0 0 800 200" preserveAspectRatio="none"></svg><div class="nota" id="rango"></div></section>
+  <section class="card"><h2>Top 10 tiendas · agosto de 2026 (cumplimiento de la meta)</h2><div id="top"></div></section>
+  <section class="card"><h2>Venta por canal</h2><div id="canal"></div></section>
+</main>
+<script>
+const COP = new Intl.NumberFormat('es-CO');
+const millones = n => '$' + COP.format(Math.round(n / 1e6)) + ' M';
+// Para usar la API real, define la URL y se consultará /ventas/mensuales?anio_mes=AAAA-MM
+const API_URL = '';
+
+fetch('datos_ejemplo.json').then(r => r.json()).then(d => {
+  const m = d.meses, ult = m[m.length - 1], total = m.reduce((s, x) => s + x.venta, 0);
+  document.getElementById('kpis').innerHTML = [
+    ['Venta total del período', millones(total)],
+    ['Último mes (' + ult.anio_mes + ')', millones(ult.venta)],
+    ['Facturas del último mes', COP.format(ult.facturas)],
+    ['Cumplimiento último mes', ult.meta ? (ult.venta / ult.meta * 100).toFixed(1) + ' %' : 'sin meta'],
+  ].map(([t, v]) => `<div class="card kpi"><span>${t}</span><b>${v}</b></div>`).join('');
+
+  const max = Math.max(...m.map(x => x.venta)), w = 800 / m.length;
+  document.getElementById('serie').innerHTML = m.map((x, i) => {
+    const h = x.venta / max * 180;
+    return `<rect x="${i * w + 2}" y="${195 - h}" width="${w - 4}" height="${h}" fill="#1f7a5c"><title>${x.anio_mes}: ${millones(x.venta)}</title></rect>`;
+  }).join('');
+  document.getElementById('rango').textContent = `${m[0].anio_mes} a ${ult.anio_mes}`;
+
+  document.getElementById('top').innerHTML = d.top_tiendas_2026_08.map(t =>
+    `<div class="fila"><span>${t.tienda}</span><div class="barra"><i class="${t.cumplimiento < 95 ? 'bajo' : ''}" style="width:${Math.min(t.cumplimiento, 120) / 1.2}%"></i></div><span class="num">${t.cumplimiento} % · ${millones(t.venta)}</span></div>`).join('');
+
+  const maxc = Math.max(...d.por_canal.map(c => c.venta));
+  document.getElementById('canal').innerHTML = d.por_canal.map(c =>
+    `<div class="fila"><span>${c.canal}</span><div class="barra"><i style="width:${c.venta / maxc * 100}%"></i></div><span class="num">${millones(c.venta)}</span></div>`).join('');
+}).catch(e => { document.querySelector('main').insertAdjacentHTML('afterbegin', '<div class="card">No se pudo cargar datos_ejemplo.json: ' + e + '</div>'); });
+</script>
+</body>
+</html>
