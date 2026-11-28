@@ -1,0 +1,49 @@
+# Datos originales del profesor
+/drive/
+/data/
+*.pgdump
+*.csv
+*.jsonl
+*.xlsx
+
+# Documentos originales e instaladores
+/*.pdf
+*.exe
+
+# Credenciales y variables de entorno
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+*.tfplan
+crash.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node.js y Next.js
+node_modules/
+.next/
+out/
+dist/
+.vercel/
+
+# Archivos temporales
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
