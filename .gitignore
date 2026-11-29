@@ -50,3 +50,4 @@ dist/
 Thumbs.db
 # Artefactos de build de Terraform
 terraform/.build/
+terraform/backend.hcl

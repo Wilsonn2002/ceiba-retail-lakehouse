@@ -28,8 +28,8 @@ carga del DW, endpoint `/ventas/mensuales`, prototipo de tablero y `terraform va
 - [x] Creación del proyecto Neon ceiba-oltp.
 - [ ] Restauración de la base transaccional en Neon (scripts listos y probados en PostgreSQL local; falta ejecutarlos contra ceiba-oltp).
 - [ ] Validación de los conteos en Neon (en local coinciden con el LEEME).
-- [ ] Configuración de alertas de presupuesto (`terraform/budgets.tf` escrito, sin aplicar).
-- [ ] Infraestructura base con Terraform (validada con `terraform validate`; sin `apply`).
+- [x] Configuración de alertas de presupuesto (creada con Terraform el 29-nov; cada destinatario debe confirmar la suscripción por correo).
+- [ ] Infraestructura base con Terraform (aplicada parcialmente el 29-nov: estado remoto, 6 buckets, rol IAM, Athena, presupuesto y 3 bases de Glue; **faltan los 3 jobs y 3 crawlers de Glue, bloqueados por AWS**, ver DECISIONES_TECNICAS.md).
 - [ ] Implementación de Landing (generada en local; falta subirla a S3).
 - [ ] Implementación de Bronze (job probado en local; falta ejecutarlo en Glue).
 - [x] Prototipo del dashboard (`frontend/prototipo`, datos agregados reales).

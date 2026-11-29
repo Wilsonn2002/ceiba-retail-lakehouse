@@ -51,6 +51,16 @@ cambios de estado de facturas ya presentes en la base), hay 161 facturas duplica
 | Suma de líneas = suma de cabeceras (no anuladas) | 109 992 260 304,71 (idéntica) |
 | Ventas sin dimensión asociada (tienda, producto, cliente, fecha) | 0 |
 
+## 4b. Despliegue en AWS (29 de noviembre de 2026)
+- Perfil `ceiba` con `aws login` (rol `AccountFullAccessRole`, cuenta 888513851640, us-east-2). Cuenta vacía y gasto de 0 USD antes de empezar.
+- Bootstrap aplicado: bucket de estado `ceiba-retail-tfstate-888513851640` (versionado, cifrado, bloqueo nativo).
+- `terraform apply` principal: 35 recursos creados (6 buckets, rol IAM de Glue, Athena, presupuesto de 20 USD, 3 bases del catálogo).
+- **Bloqueo:** `glue:CreateJob` y `glue:CreateCrawler` fallan con `AccessDeniedException: Account 888513851640 is denied access`
+  (HTTP 400). La cuenta está en el plan **FREE** (100 USD de crédito, vence el 28-may-2027). La creación de bases del catálogo
+  sí funciona, así que el bloqueo es específico de Glue ETL. Causa probable: restricción del plan gratuito; pendiente confirmarla
+  con el docente o con el soporte de AWS. Opciones: (1) que el docente habilite Glue para la cuenta, o (2) pasar la cuenta al plan de pago
+  (conserva los créditos, pero el gasto fuera de ellos se cobra; mantener el presupuesto de 20 USD).
+
 ## 5. Riesgos abiertos
 1. **Tamaño del DW**: cargado, el modelo estrella ocupa ~625 MB. Si el proyecto Neon `ceiba-dw` tiene un límite menor
    (algunos planes gratuitos dan 0,5 GB), habrá que agregar `fact_ventas` (por día/tienda/producto) o quitar índices.
