@@ -4,15 +4,24 @@
 
 ## Progreso estimado
 
-- Primer entregable: 71%.
-- Proyecto completo: 54%.
+- Primer entregable: 85%.
+- Proyecto completo: 63%.
 
-Los porcentajes corresponden a una estimación interna del equipo. El código de Landing, Bronze, Silver,
-Gold, API y prototipo está construido y verificado **en local**; lo que sigue contando como pendiente es
-todo lo que debe existir en AWS y Neon (ver `DECISIONES_TECNICAS.md`).
+Los porcentajes corresponden a una estimación interna del equipo.
 
-Verificado en local (sin AWS ni Neon): restauración del dump (conteos exactos), Landing, Bronze, Silver, Gold,
-carga del DW, endpoint `/ventas/mensuales`, prototipo de tablero y `terraform validate`.
+El código de Landing, Bronze, Silver, Gold, API y prototipo
+está construido y probado en local.
+
+Actualmente, la base transaccional OLTP se encuentra restaurada
+y validada en Neon, y la capa Landing está implementada
+correctamente en Amazon S3.
+
+Continúa pendiente el despliegue de los Jobs y Crawlers de AWS
+Glue debido a las restricciones de creación de recursos de la cuenta.
+
+Verificado previamente en local: restauración del dump,
+Landing, Bronze, Silver, Gold, carga del DW, endpoint
+`/ventas/mensuales`, prototipo del tablero y `terraform validate`.
 
 ## Primer entregable - 30 de noviembre
 
@@ -26,14 +35,27 @@ carga del DW, endpoint `/ventas/mensuales`, prototipo de tablero y `terraform va
 - [x] Autenticación mediante AWS CLI.
 - [x] Verificación de consultas a servicios AWS.
 - [x] Creación del proyecto Neon ceiba-oltp.
-- [x] Restauración de la base transaccional en Neon (scripts listos y probados en PostgreSQL local; falta ejecutarlos contra ceiba-oltp).
-- [x] Validación de los conteos en Neon (en local coinciden con el LEEME).
+- [x] Restauración de la base transaccional en Neon mediante Docker y PostgreSQL 16.
+- [x] Validación de los conteos en Neon: coincidencia exacta con el LEEME del profesor.
+- [x] Verificación de las 14 tablas del esquema retail.
+- [x] Documentación y publicación de la evidencia de restauración en GitHub.
 - [x] Configuración de alertas de presupuesto (creada con Terraform el 29-nov; cada destinatario debe confirmar la suscripción por correo).
-- [ ] Infraestructura base con Terraform (aplicada parcialmente el 29-nov: estado remoto, 6 buckets, rol IAM, Athena, presupuesto y 3 bases de Glue; **faltan los 3 jobs y 3 crawlers de Glue, bloqueados por AWS**, ver DECISIONES_TECNICAS.md).
-- [ ] Implementación de Landing (generada en local; falta subirla a S3).
-- [ ] Implementación de Bronze (job probado en local; falta ejecutarlo en Glue).
-- [x] Prototipo del dashboard (`frontend/prototipo`, datos agregados reales).
-- [ ] Evidencias del primer entregable.
+- [ ] Infraestructura base con Terraform (aplicada parcialmente el 29-nov: estado remoto, 6 buckets operativos, rol IAM, Athena, presupuesto y 3 bases de Glue. Faltan los 3 Jobs y 3 Crawlers de Glue, bloqueados por AWS).
+- [x] Verificación de los 7 buckets de Amazon S3, incluyendo el bucket del estado remoto de Terraform.
+- [x] Verificación de las 3 bases de datos del catálogo Glue.
+- [x] Verificación de la existencia del rol IAM ceiba-retail-glue.
+- [x] Instalación y validación de dependencias Python.
+- [x] Exportación de las 14 tablas OLTP desde Neon.
+- [x] Conversión de los 3 catálogos Excel a CSV.
+- [x] Preparación de los lotes 01 y 02.
+- [x] Generación de Landing local.
+- [x] Verificación de seguridad del bucket Landing: bloqueo de acceso público y cifrado AES256.
+- [x] Implementación de Landing en Amazon S3.
+- [x] Validación de los 23 objetos almacenados en Landing.
+- [x] Documentación de la evidencia de carga de Landing.
+- [ ] Implementación de Bronze en AWS (Job probado en local; falta ejecutarlo en Glue).
+- [x] Prototipo del dashboard (`frontend/prototipo`, datos agregados reales, probado en local).
+- [ ] Consolidación de las evidencias del primer entregable.
 
 ## Segundo entregable - 2 de diciembre
 
@@ -55,42 +77,136 @@ carga del DW, endpoint `/ventas/mensuales`, prototipo de tablero y `terraform va
 - [ ] Validaciones finales.
 - [ ] Evidencia de terraform destroy.
 
-## Punto de continuación
+## Resultados de la restauración en Neon
 
-Restaurar la base de datos original del profesor.
+Fecha de restauración: 30 de noviembre de 2026.
 
-Archivo:
+Archivo original:
 
 drive/base_inicial/retail_oltp.pgdump
 
-Destino:
+Configuración:
 
-Neon / ceiba-oltp / neondb
+- Plataforma: Neon.
+- Proyecto: ceiba-oltp.
+- Base de datos: neondb.
+- Motor: PostgreSQL 16.
+- Esquema: retail.
+- Región: AWS us-east-2 (Ohio).
+- Herramientas: Docker y pg_restore.
+- Conexión directa mediante SSL.
+- Tamaño de la base restaurada: 623 MB.
+- Número de tablas restauradas: 14.
 
-Herramienta:
+### Validación de conteos
 
-Docker con PostgreSQL y pg_restore compatible con el dump.
-Verificar la infraestructura desplegada en AWS,
-resolver el bloqueo de Glue y cargar la capa Landing
-desde la base transaccional restaurada en Neon.
+| Tabla | Esperado | Obtenido | Resultado |
+|---|---:|---:|---|
+| retail.factura | 648246 | 648246 | OK |
+| retail.detalle_factura | 2360406 | 2360406 | OK |
+| retail.pago_factura | 673044 | 673044 | OK |
+| retail.cliente | 120011 | 120011 | OK |
 
-## Conteos esperados
+Total de registros de las cuatro tablas verificadas: 3801707.
 
-| Tabla | Registros |
-|---|---:|
-| retail.factura | 648246 |
-| retail.detalle_factura | 2360406 |
-| retail.pago_factura | 673044 |
-| retail.cliente | 120011 |
+Los conteos coinciden exactamente con los valores
+proporcionados en el LEEME del profesor.
 
-Estos conteos provienen del LEEME del profesor y todavía
-deben verificarse después de la restauración.
+Estado: COMPLETADO.
+
+Evidencia: `docs/EVIDENCIA_RESTAURACION_NEON.md`.
+
+## Resultados de la implementación de Landing
+
+Fecha de implementación: 30 de noviembre de 2026.
+
+Servicio: Amazon S3.
+
+Región: us-east-2 (Ohio).
+
+### Distribución de archivos
+
+| Fuente | Formato | Archivos | Estado |
+|---|---|---:|---|
+| Base transaccional OLTP | CSV | 14 | OK |
+| Catálogos | CSV | 3 | OK |
+| Lote 01 | CSV | 4 | OK |
+| Lote 02 | JSONL | 2 | OK |
+| Total | CSV y JSONL | 23 | OK |
+
+- Tamaño local: 366,58 MiB.
+- Tamaño almacenado en S3: 366,6 MiB.
+- Número de objetos en S3: 23.
+- Bloqueo de acceso público: habilitado.
+- Cifrado del lado del servidor: AES256.
+- Lote 03: reservado para la sustentación final.
+
+La cantidad de archivos y el tamaño total almacenado
+en Amazon S3 coinciden con la exportación local.
+
+Estado: COMPLETADO.
+
+Evidencia: `docs/EVIDENCIA_CARGA_LANDING.md`.
+
+## Estado de la infraestructura AWS
+
+| Recurso | Cantidad verificada | Estado |
+|---|---:|---|
+| Buckets S3 operativos | 6 de 6 | Creado |
+| Bucket de estado Terraform | 1 de 1 | Creado |
+| Bases de datos Glue | 3 de 3 | Creado |
+| Rol IAM de Glue | 1 de 1 | Creado |
+| Glue ETL Jobs | 0 de 3 | Pendiente |
+| Glue Crawlers | 0 de 3 | Pendiente |
+| Objetos en Landing | 23 de 23 | Validado |
+
+El archivo de estado remoto de Terraform fue localizado
+en Amazon S3:
+
+ceiba-retail/terraform.tfstate
+
+Tamaño del archivo de estado: 76860 bytes.
+
+Está pendiente inicializar y sincronizar Terraform en
+el entorno local del segundo integrante.
+
+## Punto de continuación
+
+1. Investigar la restricción de creación de Jobs y
+   Crawlers de AWS Glue mediante CloudTrail.
+
+2. Verificar el consumo actual de AWS y los créditos
+   disponibles antes de ejecutar procesos adicionales.
+
+3. Sincronizar el estado remoto compartido de Terraform
+   sin duplicar los recursos existentes.
+
+4. Resolver el bloqueo de AWS Glue.
+
+5. Ejecutar el procesamiento de la capa Bronze utilizando
+   los archivos almacenados en Landing.
+
+6. Verificar los archivos Parquet generados.
+
+7. Registrar las tablas correspondientes en Glue Data Catalog.
+
+8. Realizar las consultas de validación mediante Athena.
+
+9. Verificar el prototipo del dashboard.
+
+10. Integrar las ramas de trabajo y consolidar las
+    evidencias del primer entregable.
 
 ## Pendientes importantes
 
 - Confirmar la región us-east-2 con el docente.
-- Verificar permisos de creación de recursos AWS.
-- Configurar el acceso individual de ambos integrantes.
-- Coordinar el estado compartido de Terraform.
+- Determinar la causa exacta de la restricción de AWS Glue.
+- Completar el despliegue de infraestructura con Terraform.
+- Coordinar el acceso individual de ambos integrantes.
+- Mantener sincronizado el estado compartido de Terraform.
+- Confirmar las suscripciones de alertas de presupuesto.
+- Verificar el consumo y los créditos disponibles en AWS.
+- Revisar e integrar los Pull Requests pendientes.
 - Mantener el lote 03 reservado para la sustentación.
 - Respetar el presupuesto máximo de 20 USD.
+- Evitar almacenar credenciales y datos originales en GitHub.
