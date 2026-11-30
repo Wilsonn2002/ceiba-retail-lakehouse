@@ -4,8 +4,8 @@
 
 ## Progreso estimado
 
-- Primer entregable: 85%.
-- Proyecto completo: 63%.
+- Primer entregable: 90%.
+- Proyecto completo: 68%.
 
 Los porcentajes corresponden a una estimación interna del equipo.
 
@@ -56,6 +56,15 @@ Landing, Bronze, Silver, Gold, carga del DW, endpoint
 - [ ] Implementación de Bronze en AWS (Job probado en local; falta ejecutarlo en Glue).
 - [x] Prototipo del dashboard (`frontend/prototipo`, datos agregados reales, probado en local).
 - [ ] Consolidación de las evidencias del primer entregable.
+- [x] Configuración del backend remoto compartido de Terraform.
+- [x] Inicialización y sincronización de Terraform.
+- [x] Validación de los 31 recursos administrados y 6 fuentes de datos.
+- [x] Validación del plan Terraform: 6 to add, 0 to change, 0 to destroy.
+- [x] Verificación de los scripts ETL almacenados en S3.
+- [x] Diagnóstico del bloqueo de AWS Glue mediante CloudTrail.
+- [x] Verificación del presupuesto y créditos disponibles.
+- [x] Creación de solicitud de soporte AWS.
+- [ ] Resolución de la restricción de AWS Glue.
 
 ## Segundo entregable - 2 de diciembre
 
@@ -172,30 +181,16 @@ el entorno local del segundo integrante.
 
 ## Punto de continuación
 
-1. Investigar la restricción de creación de Jobs y
-   Crawlers de AWS Glue mediante CloudTrail.
-
-2. Verificar el consumo actual de AWS y los créditos
-   disponibles antes de ejecutar procesos adicionales.
-
-3. Sincronizar el estado remoto compartido de Terraform
-   sin duplicar los recursos existentes.
-
-4. Resolver el bloqueo de AWS Glue.
-
-5. Ejecutar el procesamiento de la capa Bronze utilizando
-   los archivos almacenados en Landing.
-
-6. Verificar los archivos Parquet generados.
-
-7. Registrar las tablas correspondientes en Glue Data Catalog.
-
-8. Realizar las consultas de validación mediante Athena.
-
-9. Verificar el prototipo del dashboard.
-
-10. Integrar las ramas de trabajo y consolidar las
-    evidencias del primer entregable.
+1. Obtener respuesta del representante de AWS.
+2. Resolver la restricción de creación de Jobs y Crawlers.
+3. Verificar el pipeline mediante pruebas locales.
+4. Completar el procesamiento de Bronze.
+5. Validar los archivos Parquet.
+6. Registrar las tablas en Glue Data Catalog.
+7. Realizar consultas de validación mediante Athena.
+8. Verificar el prototipo del dashboard.
+9. Integrar las ramas de trabajo.
+10. Consolidar las evidencias del primer entregable.
 
 ## Pendientes importantes
 
