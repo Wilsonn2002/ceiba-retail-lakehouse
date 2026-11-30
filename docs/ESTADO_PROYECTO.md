@@ -4,8 +4,8 @@
 
 ## Progreso estimado
 
-- Primer entregable: 90%.
-- Proyecto completo: 68%.
+- Primer entregable: 96%.
+- Proyecto completo: 74%.
 
 Los porcentajes corresponden a una estimación interna del equipo.
 
@@ -65,6 +65,14 @@ Landing, Bronze, Silver, Gold, carga del DW, endpoint
 - [x] Verificación del presupuesto y créditos disponibles.
 - [x] Creación de solicitud de soporte AWS.
 - [ ] Resolución de la restricción de AWS Glue.
+- [x] Instalación de Apache Spark 3.5.4 mediante Docker.
+- [x] Ejecución de pruebas automatizadas: 15 aprobadas y 1 omitida.
+- [x] Procesamiento Bronze local de 23 conjuntos de datos.
+- [x] Generación de 30 archivos Parquet.
+- [x] Validación de 4151758 registros mediante PyArrow.
+- [x] Verificación estructural de las columnas de trazabilidad.
+- [x] Reducción del almacenamiento del 62.39%.
+- [ ] Despliegue del procesamiento Bronze mediante AWS Glue.
 
 ## Segundo entregable - 2 de diciembre
 
