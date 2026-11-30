@@ -27,6 +27,24 @@ variable "correos_alerta" {
   type        = list(string)
 }
 
+variable "fargate_cpu" {
+  description = "vCPU de la tarea Spark en Fargate (en unidades de 1024). Valores validos con 16 GB: 2048 o 4096"
+  type        = number
+  default     = 4096
+}
+
+variable "fargate_memoria" {
+  description = "Memoria de la tarea Spark en MiB"
+  type        = number
+  default     = 16384
+}
+
+variable "fargate_driver_memory" {
+  description = "Memoria del driver de Spark (debe ser menor que la de la tarea)"
+  type        = string
+  default     = "12g"
+}
+
 variable "glue_workers" {
   description = "Numero de workers G.1X por job (cada uno es 1 DPU; el minimo permitido es 2)"
   type        = number

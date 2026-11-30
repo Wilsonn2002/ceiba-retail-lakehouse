@@ -1,0 +1,16 @@
+.git
+.venv
+drive
+datalake
+data
+terraform
+frontend
+docs
+tests
+**/__pycache__
+**/*.pyc
+*.pgdump
+*.csv
+*.jsonl
+*.xlsx
+.env*
