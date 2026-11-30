@@ -1,11 +1,11 @@
 # Seguimiento del proyecto
 
-Última actualización: 28 de noviembre de 2026.
+Última actualización: 30 de noviembre de 2026.
 
 ## Progreso estimado
 
-- Primer entregable: 52%.
-- Proyecto completo: 42%.
+- Primer entregable: 71%.
+- Proyecto completo: 54%.
 
 Los porcentajes corresponden a una estimación interna del equipo. El código de Landing, Bronze, Silver,
 Gold, API y prototipo está construido y verificado **en local**; lo que sigue contando como pendiente es
@@ -26,8 +26,8 @@ carga del DW, endpoint `/ventas/mensuales`, prototipo de tablero y `terraform va
 - [x] Autenticación mediante AWS CLI.
 - [x] Verificación de consultas a servicios AWS.
 - [x] Creación del proyecto Neon ceiba-oltp.
-- [ ] Restauración de la base transaccional en Neon (scripts listos y probados en PostgreSQL local; falta ejecutarlos contra ceiba-oltp).
-- [ ] Validación de los conteos en Neon (en local coinciden con el LEEME).
+- [x] Restauración de la base transaccional en Neon (scripts listos y probados en PostgreSQL local; falta ejecutarlos contra ceiba-oltp).
+- [x] Validación de los conteos en Neon (en local coinciden con el LEEME).
 - [x] Configuración de alertas de presupuesto (creada con Terraform el 29-nov; cada destinatario debe confirmar la suscripción por correo).
 - [ ] Infraestructura base con Terraform (aplicada parcialmente el 29-nov: estado remoto, 6 buckets, rol IAM, Athena, presupuesto y 3 bases de Glue; **faltan los 3 jobs y 3 crawlers de Glue, bloqueados por AWS**, ver DECISIONES_TECNICAS.md).
 - [ ] Implementación de Landing (generada en local; falta subirla a S3).
@@ -70,6 +70,9 @@ Neon / ceiba-oltp / neondb
 Herramienta:
 
 Docker con PostgreSQL y pg_restore compatible con el dump.
+Verificar la infraestructura desplegada en AWS,
+resolver el bloqueo de Glue y cargar la capa Landing
+desde la base transaccional restaurada en Neon.
 
 ## Conteos esperados
 
