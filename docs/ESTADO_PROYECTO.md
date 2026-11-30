@@ -1,11 +1,11 @@
-# Seguimiento del proyecto
+﻿# Seguimiento del proyecto
 
 Última actualización: 30 de noviembre de 2026.
 
 ## Progreso estimado
 
-- Primer entregable: 96%.
-- Proyecto completo: 74%.
+- Primer entregable: 97%.
+- Proyecto completo: 56%.
 
 Los porcentajes corresponden a una estimación interna del equipo.
 
@@ -53,7 +53,7 @@ Landing, Bronze, Silver, Gold, carga del DW, endpoint
 - [x] Implementación de Landing en Amazon S3.
 - [x] Validación de los 23 objetos almacenados en Landing.
 - [x] Documentación de la evidencia de carga de Landing.
-- [ ] Implementación de Bronze en AWS (Job probado en local; falta ejecutarlo en Glue).
+- [x] Implementación de Bronze en AWS: ejecutado en Fargate el 30-nov (23 conjuntos, `docs/EVIDENCIA_BRONZE_AWS.md`); alternativa a Glue pendiente de aprobación del docente.
 - [x] Prototipo del dashboard (`frontend/prototipo`, datos agregados reales, probado en local).
 - [ ] Consolidación de las evidencias del primer entregable.
 - [x] Configuración del backend remoto compartido de Terraform.
