@@ -29,28 +29,28 @@ def periodos(con):
 
 SQL_TIENDAS = """
 WITH ventas AS (
-    SELECT cod_tienda, sum(total_linea) AS venta_total,
+    SELECT tienda_key, sum(total_linea) AS venta_total,
            count(DISTINCT (prefijo, numero)) AS facturas
-    FROM dw.fact_ventas WHERE fecha_key BETWEEN %s AND %s GROUP BY cod_tienda
+    FROM dw.fact_ventas WHERE fecha_key BETWEEN %s AND %s GROUP BY tienda_key
 )
 SELECT t.cod_tienda, t.nombre_tienda, t.formato, t.cod_zona,
        t.cod_municipio_dane, t.nombre_municipio, t.nombre_departamento,
        t.region, t.latitud, t.longitud, t.estado, t.area_venta_m2,
        coalesce(v.venta_total, 0) AS venta_total, coalesce(v.facturas, 0) AS facturas,
-       (v.cod_tienda IS NOT NULL) AS tiene_ventas, m.meta_venta,
+       (v.tienda_key IS NOT NULL) AS tiene_ventas, m.meta_venta,
        CASE WHEN m.meta_venta > 0 THEN round(coalesce(v.venta_total,0)/m.meta_venta*100,1) END AS cumplimiento_pct
-FROM dw.dim_tienda t LEFT JOIN ventas v ON v.cod_tienda=t.cod_tienda
-LEFT JOIN dw.fact_meta_ventas m ON m.cod_tienda=t.cod_tienda AND m.anio=%s AND m.mes=%s
+FROM dw.dim_tienda t LEFT JOIN ventas v ON v.tienda_key=t.tienda_key
+LEFT JOIN dw.fact_meta_ventas m ON m.tienda_key=t.tienda_key AND m.anio=%s AND m.mes=%s
 ORDER BY venta_total DESC, t.cod_tienda
 """
 SQL_CANALES = """
 SELECT coalesce(c.nombre,'Sin canal') AS nombre, sum(v.total_linea) AS venta_total
-FROM dw.fact_ventas v LEFT JOIN dw.dim_canal c ON c.cod_canal=v.cod_canal
+FROM dw.fact_ventas v LEFT JOIN dw.dim_canal c ON c.canal_key=v.canal_key
 WHERE v.fecha_key BETWEEN %s AND %s GROUP BY coalesce(c.nombre,'Sin canal') ORDER BY venta_total DESC
 """
 SQL_PRODUCTOS = """
 SELECT p.sku, p.descripcion, p.categoria, sum(v.total_linea) AS venta_total, sum(v.cantidad) AS unidades
-FROM dw.fact_ventas v JOIN dw.dim_producto p ON p.sku=v.sku
+FROM dw.fact_ventas v JOIN dw.dim_producto p ON p.producto_key=v.producto_key
 WHERE v.fecha_key BETWEEN %s AND %s GROUP BY p.sku,p.descripcion,p.categoria
 ORDER BY venta_total DESC, p.sku LIMIT 10
 """

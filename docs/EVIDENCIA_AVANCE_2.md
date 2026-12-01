@@ -21,7 +21,7 @@ infraestructura ni datos.
 | Landing | 23 | 384 388 348 bytes |
 | Bronze | 64 | 145 212 017 bytes |
 | Silver | 73 | 157 030 353 bytes |
-| Gold | 28 | 46 275 704 bytes |
+| Gold | 53 | 56 783 605 bytes |
 
 ## Tablas registradas en Glue
 
@@ -94,6 +94,107 @@ SELECT COUNT(*) AS tiendas FROM ceiba_gold.dim_tienda;
 | Total vendido | 109 992 260 304,71 |
 | Tiendas en `dim_tienda` | 150 |
 
+### 5. Llaves sustitutas y grano declarado (Gold)
+
+| Dimensión | Llave de negocio | Llave sustituta | Filas |
+|---|---|---|---:|
+| `dim_fecha` | `fecha` | `fecha_key` (`yyyymmdd`) | 730 |
+| `dim_tienda` | `cod_tienda` | `tienda_key` | 150 |
+| `dim_producto` | `sku` | `producto_key` | 3 465 |
+| `dim_cliente` | tipo y número de documento | `cliente_key` | 122 368 |
+| `dim_canal` | `cod_canal` | `canal_key` | 4 |
+| `dim_medio_pago` | `cod_medio_pago` | `medio_pago_key` | 7 |
+
+| Hecho | Grano | Filas |
+|---|---|---:|
+| `fact_ventas` | línea de factura no anulada | 2 630 521 |
+| `fact_pagos` | pago de factura no anulada | 747 710 |
+| `fact_meta_ventas` | tienda y mes | 3 508 |
+
+```sql
+SELECT cod_tienda, tienda_key
+FROM ceiba_gold.dim_tienda
+ORDER BY cod_tienda
+LIMIT 3;
+-- ACA001 1099607413367407798
+-- ADZ001 1357758408689574670
+-- AGU001 3053963760414637950
+
+SELECT COUNT(*) AS nulos
+FROM ceiba_gold.fact_ventas
+WHERE tienda_key IS NULL OR producto_key IS NULL OR canal_key IS NULL;
+-- 0
+
+SELECT COUNT(*) AS huerfanas
+FROM ceiba_gold.fact_ventas v
+LEFT JOIN ceiba_gold.dim_tienda t ON t.tienda_key = v.tienda_key
+WHERE t.tienda_key IS NULL;
+-- 0
+```
+
+La conciliación del job Gold reportó: 0 ventas y 0 pagos sin dimensión, 0 llaves
+sustitutas nulas, suma de líneas igual a la suma de cabeceras no anuladas
+(109 992 260 304,71) y 1 meta descartada (`BOG025`, 2026-09, tienda inexistente en
+la dimensión).
+
+### 6. Modelo estrella cargado en PostgreSQL 16
+
+No hay cadena del proyecto Neon `ceiba-dw` en el equipo ni en el repositorio. Para
+no dejar el criterio sin verificar, la carga se ejecutó de extremo a extremo con el
+mismo `scripts/cargar_dw.py` y el mismo DDL contra un PostgreSQL 16 local. Cambiar a
+Neon solo requiere la cadena (`--url` o `--desde-secreto`).
+
+```text
+dw.dim_fecha: 730 filas
+dw.dim_tienda: 150 filas
+dw.dim_producto: 3465 filas
+dw.dim_cliente: 122368 filas
+dw.dim_canal: 4 filas
+dw.dim_medio_pago: 7 filas
+dw.fact_ventas: 2630521 filas
+dw.fact_pagos: 747710 filas
+dw.fact_meta_ventas: 3508 filas
+dw.agg_ventas_mes_tienda: 2921 filas
+dw.agg_ventas_mes_canal: 80 filas
+dw.agg_ventas_mes: 20 filas
+ventas en fact_ventas:  109992260304.71
+ventas en agregados:    109992260304.71
+integridad referencial: 0 huerfanas; llaves del grano: 0 duplicadas
+```
+
+Agregados mensuales (últimos tres meses):
+
+| `anio_mes` | `venta_total` | `facturas` | `lineas` | `unidades` | `tiendas_activas` |
+|---|---:|---:|---:|---:|---:|
+| 2026-08 | 5 966 555 915,37 | 39 063 | 146 558 | 195 740,953 | 148 |
+| 2026-07 | 6 031 208 204,64 | 39 435 | 147 649 | 196 865,955 | 147 |
+| 2026-06 | 5 957 162 748,19 | 38 557 | 144 276 | 192 976,899 | 147 |
+
+Vista de consumo `dw.v_ventas_mensuales` para 2026-08:
+
+| `cod_tienda` | `nombre_tienda` | `venta_total` | `facturas` | `meta_venta` | `cumplimiento_pct` |
+|---|---|---:|---:|---:|---:|
+| BOG021 | Ceiba Hiper Las Américas | 191 753 371,47 | 1 049 | 199 500 000,00 | 96,1 |
+| SOA003 | Ceiba Hiper El Prado | 190 000 971,19 | 950 | 194 800 000,00 | 97,5 |
+| BOG019 | Ceiba Hiper Cedritos | 160 076 104,99 | 926 | 177 000 000,00 | 90,4 |
+
+Contra este DW pasan las 11 pruebas de `pytest tests/test_api.py
+tests/test_api_main.py -q`, y `/panel` devuelve 150 tiendas, 4 canales y 10
+productos para 2026-08.
+
+### 7. Endpoint contra el DW local
+
+Con el DW local, el mismo código de la Lambda responde:
+
+```text
+GET /panel?anio_mes=2026-08  -> 200, 150 tiendas, 4 canales, 10 productos
+GET /periodos                -> 200, 2026-08, 2026-07, 2026-06, 2026-05, ...
+GET /ventas/mensuales?anio_mes=2026-08&limite=3 -> 200 (BOG021, SOA003, BOG019)
+```
+
+El endpoint desplegado en AWS sigue en `500` para las rutas de datos hasta que se
+publique la cadena del DW de Neon; `GET /salud` responde `200`.
+
 ## Despliegue del endpoint
 
 La infraestructura de la API se aplicó con Terraform sobre la cuenta
@@ -134,12 +235,27 @@ es decir, falta publicar la cadena del DW y cargar el modelo Gold.
 | Estandarización Silver | Cumplido |
 | Deduplicación (1 154 eliminados, 0 llaves duplicadas) | Cumplido y validado |
 | Validaciones mediante Athena | Cumplido |
-| Modelo estrella en Gold | Cumplido y validado |
-| Al menos un endpoint de la API | Desplegado: `GET /salud` responde 200; rutas de datos pendientes del DW |
+| Modelo estrella con grano declarado | Cumplido y validado en Athena y en el DW |
+| Llaves sustitutas en dimensiones y hechos | Cumplido: 6 dimensiones y 3 hechos; 0 nulos y 0 huérfanos |
+| Carga de dimensiones y agregados en el DW | Verificada en PostgreSQL 16 local; falta ejecutarla contra Neon `ceiba-dw` |
+| Al menos un endpoint de la API | Desplegado: `GET /salud` responde 200; rutas de datos verificadas contra el DW local |
 
 ## Pendiente para cerrar el endpoint
 
-1. Crear o confirmar el proyecto Neon `ceiba-dw`.
-2. Cargar el modelo Gold con `scripts/cargar_dw.py` usando `NEON_DW_URL`.
-3. Publicar la cadena de conexión en Secrets Manager (`ceiba-retail/dw-url`).
-4. Aplicar `terraform/api/` y verificar los endpoints (`docs/DESPLIEGUE_API.md`).
+1. Publicar la cadena del proyecto Neon `ceiba-dw` (una sola vez):
+
+   ```powershell
+   aws secretsmanager put-secret-value `
+     --secret-id ceiba-retail/dw-url `
+     --secret-string "postgresql://USUARIO:CLAVE@HOST/neondb?sslmode=require" `
+     --profile ceiba --region us-east-2
+   ```
+
+2. Cargar el modelo leyendo el secreto, sin exponer la cadena:
+
+   ```powershell
+   python scripts\cargar_dw.py --desde-secreto
+   ```
+
+3. Probar los endpoints en vivo (`docs/DESPLIEGUE_API.md`). La infraestructura ya
+   está aplicada; no requiere otro `terraform apply`.

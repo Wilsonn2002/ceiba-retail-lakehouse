@@ -2,11 +2,13 @@
 
 Alternativa a los crawlers: el DDL se genera a partir del esquema de los archivos Parquet.
 
-  python scripts/registrar_tablas_athena.py --lake datalake --perfil ceiba-v2
+  python scripts/registrar_tablas_athena.py --lake datalake --perfil ceiba
   python scripts/registrar_tablas_athena.py --lake datalake --solo gold
+  python scripts/registrar_tablas_athena.py --lake datalake --solo gold --recrear
 
 Lee el esquema de la copia local del lake (datalake/<zona>/<tabla>), que se genera con el mismo codigo, y
-crea las tablas externas apuntando a S3. Es idempotente (CREATE EXTERNAL TABLE IF NOT EXISTS).
+crea las tablas externas apuntando a S3. Es idempotente (CREATE EXTERNAL TABLE IF NOT EXISTS); --recrear
+elimina la tabla antes de crearla, util cuando cambia el esquema (por ejemplo, llaves sustitutas).
 """
 import argparse
 import json
@@ -54,8 +56,12 @@ def tipo_hive(t: pa.DataType) -> str:
 def datasets(lake: Path, zona: str):
     """Devuelve (nombre_de_tabla, carpeta_relativa) de cada conjunto de una zona."""
     base = lake / zona
-    for ruta in sorted(base.rglob("_SUCCESS")):
+    vistas = set()
+    for ruta in sorted(base.rglob("*.parquet")):
         carpeta = ruta.parent.relative_to(base).as_posix()
+        if carpeta in vistas:
+            continue
+        vistas.add(carpeta)
         yield carpeta.replace("/", "_").lstrip("_"), carpeta
 
 
@@ -82,25 +88,28 @@ def ejecutar(sql: str, workgroup: str, perfil: str, region: str) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--lake", default="datalake")
-    p.add_argument("--perfil", default="ceiba-v2")
-    p.add_argument("--region", default="us-east-1")
-    p.add_argument("--cuenta", default="444704507024")
+    p.add_argument("--perfil", default="ceiba")
+    p.add_argument("--region", default="us-east-2")
+    p.add_argument("--cuenta", default="888513851640")
     p.add_argument("--prefijo", default="ceiba-retail")
     p.add_argument("--workgroup", default="ceiba-retail")
     p.add_argument("--solo", choices=ZONAS)
+    p.add_argument("--recrear", action="store_true", help="elimina y vuelve a crear cada tabla")
     a = p.parse_args()
 
     identidad = athena(["sts", "get-caller-identity"], a.perfil, a.region)
     if identidad["Account"] != a.cuenta:
         sys.exit("La cuenta AWS activa no coincide con --cuenta.")
-    bucket = f"{a.prefijo}-{a.cuenta}-lakehouse"
     for zona in ([a.solo] if a.solo else ZONAS):
         db = f"ceiba_{zona}"
+        bucket = f"{a.prefijo}-{a.cuenta}-{zona}"
         for tabla, carpeta in datasets(Path(a.lake), zona):
             esquema = ds.dataset(str(Path(a.lake) / zona / carpeta), format="parquet").schema
             cols = ",\n  ".join(f"`{f.name}` {tipo_hive(f.type)}" for f in esquema)
+            if a.recrear:
+                ejecutar(f"DROP TABLE IF EXISTS `{db}`.`{tabla}`", a.workgroup, a.perfil, a.region)
             ddl = (f"CREATE EXTERNAL TABLE IF NOT EXISTS `{db}`.`{tabla}` (\n  {cols}\n)\n"
-                   f"STORED AS PARQUET\nLOCATION 's3://{bucket}/{zona}/{carpeta}/'\n"
+                   f"STORED AS PARQUET\nLOCATION 's3://{bucket}/{carpeta}/'\n"
                    f"TBLPROPERTIES ('parquet.compression'='SNAPPY')")
             ejecutar(ddl, a.workgroup, a.perfil, a.region)
             print(f"{db}.{tabla}  ({len(esquema)} columnas)")

@@ -83,12 +83,14 @@ Landing, Bronze, Silver, Gold, carga del DW, endpoint
 - [x] Deduplicación en Silver (1 154 duplicados eliminados; 727 721 facturas y 0 llaves duplicadas).
 - [x] Validaciones mediante Athena (`ceiba_silver.reporte_calidad`, 18 reglas).
 - [x] Modelo estrella en Gold (2 630 521 líneas por $109 992 260 304,71).
+- [x] Llaves sustitutas en las seis dimensiones y en las tres tablas de hechos (tienda, producto, canal, medio de pago, cliente y fecha).
+- [x] Agregados mensuales por tienda, canal y total, calculados en el DW.
 - [x] Primer endpoint de la API desplegado en AWS (`GET /salud` responde 200; rutas de datos pendientes de cargar el DW).
 
 ## Sustentación final - 9 de diciembre
 
-- [ ] Segundo proyecto Neon ceiba-dw.
-- [ ] Carga del modelo dimensional.
+- [ ] Segundo proyecto Neon ceiba-dw (requiere publicar la cadena; el modelo se validó en un PostgreSQL 16 local).
+- [ ] Carga del modelo dimensional en Neon (`scripts/cargar_dw.py` verificado localmente: 12 tablas, 0 huérfanos y agregados conciliados).
 - [ ] API completa y documentada.
 - [ ] Orquestación mediante Step Functions.
 - [ ] Dashboard público.

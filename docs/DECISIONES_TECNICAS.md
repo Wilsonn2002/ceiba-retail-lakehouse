@@ -71,8 +71,22 @@ Se creó un segundo proyecto de AWS, propiedad de un integrante, para probar Glu
   mismo, por lo que cambiar de plan no basta. Hace falta que AWS habilite el servicio (caso de soporte).
 - Los jobs y crawlers de Glue quedaron definidos en Terraform, **apagados** con `habilitar_glue_etl = false`.
   Para activarlos cuando AWS lo permita: `terraform apply -var habilitar_glue_etl=true`.
+
+## 4d. Llaves sustitutas y agregados (1 de diciembre de 2026)
+- Cada dimensión expone una llave sustituta `bigint` generada con `xxhash64` de la llave de negocio:
+  `tienda_key`, `producto_key`, `canal_key`, `medio_pago_key` y `cliente_key`. `fecha_key` es una llave
+  inteligente `yyyymmdd`. Las dimensiones conservan la llave de negocio para trazabilidad.
+- Los hechos (`fact_ventas`, `fact_pagos`, `fact_meta_ventas`) referencian las llaves sustitutas y declaran
+  su grano en el DDL. El DW agrega restricciones `PRIMARY KEY`/`FOREIGN KEY` y `UNIQUE` sobre las llaves de negocio.
+- El Data Warehouse calcula tres agregados: `agg_ventas_mes_tienda`, `agg_ventas_mes_canal` y `agg_ventas_mes`.
+- Una meta de `BOG025` para 2026-09 se descarta porque la tienda no existe en `dim_tienda`; se informa como
+  `metas_descartadas` en la conciliación del job Gold.
+- Verificación local del job: 0 ventas/pagos sin dimensión, 0 llaves sustitutas nulas y suma de líneas igual
+  a la suma de cabeceras no anuladas.
+
 ## 5. Riesgos abiertos
-1. **Tamaño del DW**: cargado, el modelo estrella ocupa ~625 MB. Si el proyecto Neon `ceiba-dw` tiene un límite menor
+1. **Tamaño del DW**: con llaves sustitutas y agregados, el esquema `dw` ocupa 665 MB
+   (`fact_ventas` 533 MB y `fact_pagos` 109 MB). Si el proyecto Neon `ceiba-dw` tiene un límite menor
    (algunos planes gratuitos dan 0,5 GB), habrá que agregar `fact_ventas` (por día/tienda/producto) o quitar índices.
    Verificar el límite real en Neon antes de cargar.
 2. **Permisos de creación en AWS** sin comprobar. `terraform plan` solo prueba lectura; el primer `apply` puede

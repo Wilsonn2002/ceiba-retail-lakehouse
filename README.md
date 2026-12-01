@@ -252,6 +252,20 @@ Tablas de hechos:
 
 La tabla `fact_ventas` representa líneas individuales de venta.
 
+Grano declarado:
+
+- `fact_ventas`: una fila por línea de factura no anulada.
+- `fact_pagos`: una fila por pago de factura no anulada.
+- `fact_meta_ventas`: una fila por tienda y mes.
+
+Llaves sustitutas: cada dimensión expone una llave `bigint` (`tienda_key`,
+`producto_key`, `canal_key`, `medio_pago_key`, `cliente_key`) generada con
+`xxhash64` de la llave de negocio; `fecha_key` es una llave inteligente con
+formato `yyyymmdd`. Los hechos referencian esas llaves y conservan las llaves de
+negocio para trazabilidad. El Data Warehouse de Neon reconstruye el mismo
+modelo con integridad referencial y agrega `agg_ventas_mes_tienda`,
+`agg_ventas_mes_canal` y `agg_ventas_mes`.
+
 Resultados confirmados mediante Athena:
 
 | Indicador | Resultado |
@@ -260,17 +274,29 @@ Resultados confirmados mediante Athena:
 | Tiendas | 150 |
 | Total monetario de ventas (COP) | $109.992.260.304,71 |
 
+El modelo se carga en el segundo proyecto de Neon (Data Warehouse) con:
+
+```powershell
+aws s3 sync "s3://ceiba-retail-888513851640-gold/" "datalake\gold\" `
+  --exclude "_SUCCESS" --profile ceiba --region us-east-2
+python scripts\cargar_dw.py --desde-secreto
+```
+
+`--desde-secreto` lee la cadena desde Secrets Manager (`ceiba-retail/dw-url`), de
+modo que no se escribe en el repositorio ni en el chat. La carga valida
+integridad referencial y concilia los agregados.
+
 ## 10. Almacenamiento actual en Amazon S3
 
-Verificación realizada el 30 de noviembre de 2026.
+Verificación realizada el 1 de diciembre de 2026 (Gold regenerado con llaves sustitutas).
 
 | Capa | Objetos | Tamaño |
 |---|---:|---:|
 | Landing | 23 | 366,6 MiB |
 | Bronze | 64 | 138,5 MiB |
 | Silver | 73 | 149,8 MiB |
-| Gold | 28 | 44,1 MiB |
-| Total | 188 | 699,0 MiB |
+| Gold | 53 | 54,2 MiB |
+| Total | 213 | 709,1 MiB |
 
 Los objetos incluyen archivos Parquet y marcadores de escritura `_SUCCESS`, según corresponda.
 
@@ -360,6 +386,18 @@ GROUP BY sku
 ORDER BY total_ventas DESC
 LIMIT 10;
 ```
+
+### Llaves sustitutas del modelo estrella
+
+```sql
+SELECT cod_tienda, tienda_key
+FROM ceiba_gold.dim_tienda
+ORDER BY cod_tienda
+LIMIT 5;
+```
+
+Resultado: 150 llaves sustitutas distintas para 150 tiendas, 0 claves nulas en
+`fact_ventas` y 0 huérfanos al unir por `tienda_key` y `producto_key`.
 
 ## 12. Prototipo del tablero web
 
@@ -514,6 +552,8 @@ Los valores de facturación corresponden a una consulta puntual y pueden cambiar
 - [x] Disponibilidad de Silver en S3.
 - [x] Validación de deduplicación en Athena.
 - [x] Disponibilidad del modelo Gold en S3.
+- [x] Modelo estrella con grano declarado y llaves sustitutas.
+- [x] Agregados mensuales por tienda, canal y total.
 - [x] Registro de tablas en Glue Data Catalog.
 - [x] Consultas SQL mediante Amazon Athena.
 - [x] Reporte de calidad.

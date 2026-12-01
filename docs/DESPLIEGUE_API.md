@@ -34,10 +34,17 @@ Sin este paso la API responde `500` porque el esquema `dw` no existe.
 aws s3 sync "s3://ceiba-retail-888513851640-gold/" "datalake\gold\" `
   --exclude "_SUCCESS" --profile ceiba --region us-east-2
 
-# 2. Cargar el DW (la carpeta datalake/ esta ignorada por Git)
+# 2. Cargar el DW (dimensiones, hechos y agregados; valida integridad referencial)
 $env:NEON_DW_URL = "postgresql://USUARIO:CLAVE@HOST/neondb?sslmode=require"
 python scripts\cargar_dw.py
+
+# Alternativa si la cadena ya esta publicada en Secrets Manager (no se ve en el chat):
+python scripts\cargar_dw.py --desde-secreto
 ```
+
+El script reconstruye `dw` en una sola transacción, carga las seis dimensiones
+(llaves sustitutas `bigint`), las tres tablas de hechos y calcula los agregados
+`agg_ventas_mes_tienda`, `agg_ventas_mes_canal` y `agg_ventas_mes`.
 
 ## 2. Construir la capa de dependencias
 
