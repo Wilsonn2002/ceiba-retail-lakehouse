@@ -7,15 +7,21 @@
 #>
 param(
   [Parameter(Mandatory)][ValidateSet("bronze", "silver", "gold")][string]$Job,
-  [string]$Perfil = "ceiba",
-  [string]$Region = "us-east-2"
+  [string]$Perfil = "ceiba-v2",
+  [string]$Region = "us-east-1",
+  [string]$Cuenta = "444704507024"
 )
 $ErrorActionPreference = "Stop"
 $raiz = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $tf = terraform -chdir="$raiz\terraform" output -json | ConvertFrom-Json
-$f = $tf.fargate.value
-$b = $tf.buckets.value
+if ($LASTEXITCODE -ne 0) { throw "No se pudieron leer las salidas de Terraform." }
 $aws = @("--profile", $Perfil, "--region", $Region)
+$actual = aws sts get-caller-identity @aws --query Account --output text
+if ($LASTEXITCODE -ne 0 -or $actual -ne $Cuenta) { throw "Cuenta AWS incorrecta." }
+if ($tf.bucket_lakehouse.value -notlike "*-$Cuenta-lakehouse") { throw "Backend Terraform incorrecto." }
+$f = $tf.fargate.value
+if (-not $f) { throw "Fargate esta deshabilitado en este despliegue." }
+$b = $tf.buckets.value
 
 $orden = @($Job, "--landing-uri", "s3a://$($b.landing)", "--bronze-uri", "s3a://$($b.bronze)",
            "--silver-uri", "s3a://$($b.silver)", "--gold-uri", "s3a://$($b.gold)")

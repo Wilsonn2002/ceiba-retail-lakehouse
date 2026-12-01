@@ -573,3 +573,25 @@ Proyecto académico desarrollado colaborativamente mediante Git, ramas de trabaj
 ---
 
 Última actualización: 30 de noviembre de 2026.
+
+---
+
+## Actualizacion AWS V2 - 1 de diciembre de 2026
+
+La infraestructura vigente utiliza AWS en us-east-1,
+con un unico bucket Lakehouse organizado mediante prefijos
+landing, bronze, silver, gold, scripts, athena y temporary.
+
+El estado de Terraform se conserva en un bucket independiente.
+
+- Terraform: 21 recursos principales desplegados.
+- Landing: 23 archivos, 366.6 MiB.
+- Bronze: 41 archivos Parquet, 138.5 MiB.
+- AWS Glue Bronze: SUCCEEDED en 144 segundos.
+- Reduccion de almacenamiento: 62.22%.
+- Primer entregable: componentes tecnicos completados.
+
+Las referencias anteriores a la infraestructura V1
+se conservan como historial del proyecto.
+
+[Evidencia del despliegue V2](docs/EVIDENCIA_DESPLIEGUE_AWS_V2.md)

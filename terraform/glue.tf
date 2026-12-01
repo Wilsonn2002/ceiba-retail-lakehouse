@@ -29,12 +29,17 @@ data "aws_iam_policy_document" "glue_s3" {
   statement {
     sid       = "ListarBuckets"
     actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
-    resources = [for b in aws_s3_bucket.zona : b.arn]
+    resources = [aws_s3_bucket.lakehouse.arn]
   }
   statement {
-    sid       = "LeerYEscribir"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = [for b in aws_s3_bucket.zona : "${b.arn}/*"]
+    sid       = "LeerDatosYServicios"
+    actions   = ["s3:GetObject"]
+    resources = [for p in concat(local.zonas, ["scripts", "temporary"]) : "${aws_s3_bucket.lakehouse.arn}/${p}/*"]
+  }
+  statement {
+    sid       = "EscribirSalidas"
+    actions   = ["s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"]
+    resources = [for p in ["bronze", "silver", "gold", "temporary"] : "${aws_s3_bucket.lakehouse.arn}/${p}/*"]
   }
 }
 
@@ -58,20 +63,21 @@ resource "aws_glue_job" "etl" {
   command {
     name            = "glueetl"
     python_version  = "3"
-    script_location = "s3://${aws_s3_bucket.zona["scripts"].id}/jobs/${each.key}.py"
+    script_location = "${local.rutas_s3.scripts}/jobs/${each.key}.py"
   }
 
   default_arguments = {
-    "--extra-py-files"                   = "s3://${aws_s3_bucket.zona["scripts"].id}/libs/ceiba_etl.zip"
-    "--landing-uri"                      = "s3://${aws_s3_bucket.zona["landing"].id}"
-    "--bronze-uri"                       = "s3://${aws_s3_bucket.zona["bronze"].id}"
-    "--silver-uri"                       = "s3://${aws_s3_bucket.zona["silver"].id}"
-    "--gold-uri"                         = "s3://${aws_s3_bucket.zona["gold"].id}"
+    "--extra-py-files"                   = "${local.rutas_s3.scripts}/libs/ceiba_etl.zip"
+    "--landing-uri"                      = local.rutas_s3.landing
+    "--bronze-uri"                       = local.rutas_s3.bronze
+    "--silver-uri"                       = local.rutas_s3.silver
+    "--gold-uri"                         = local.rutas_s3.gold
+    "--TempDir"                          = "${local.rutas_s3.temporary}/glue/"
     "--enable-metrics"                   = "true"
     "--enable-continuous-cloudwatch-log" = "true"
   }
 
-  depends_on = [aws_s3_object.job, aws_s3_object.libreria]
+  depends_on = [aws_s3_object.job, aws_s3_object.libreria, aws_iam_role_policy.glue_s3, aws_iam_role_policy_attachment.glue_servicio]
 }
 
 # ---------------- Crawlers (se ejecutan a demanda para registrar tablas en Athena) ----------------
@@ -81,8 +87,10 @@ resource "aws_glue_crawler" "zona" {
   role          = aws_iam_role.glue.arn
   database_name = aws_glue_catalog_database.zona[each.key].name
 
+  depends_on = [aws_iam_role_policy.glue_s3, aws_iam_role_policy_attachment.glue_servicio]
+
   s3_target {
-    path = "s3://${aws_s3_bucket.zona[each.key].id}/"
+    path = "${local.rutas_s3[each.key]}/"
   }
 }
 
@@ -96,7 +104,7 @@ resource "aws_athena_workgroup" "ceiba" {
     bytes_scanned_cutoff_per_query  = 1073741824 # 1 GB por consulta
 
     result_configuration {
-      output_location = "s3://${aws_s3_bucket.zona["athena"].id}/resultados/"
+      output_location = "${local.rutas_s3.athena}/resultados/"
     }
   }
 }

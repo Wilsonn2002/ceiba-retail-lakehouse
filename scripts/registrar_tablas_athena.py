@@ -1,9 +1,8 @@
 """Registra en el catalogo (Glue Data Catalog) las tablas de Bronze, Silver y Gold para consultarlas con Athena.
 
-AWS Glue ETL esta bloqueado en la cuenta, pero el catalogo y Athena si funcionan: los crawlers no se pueden crear,
-asi que el DDL se genera a partir del esquema de los archivos Parquet.
+Alternativa a los crawlers: el DDL se genera a partir del esquema de los archivos Parquet.
 
-  python scripts/registrar_tablas_athena.py --lake datalake --perfil ceiba
+  python scripts/registrar_tablas_athena.py --lake datalake --perfil ceiba-v2
   python scripts/registrar_tablas_athena.py --lake datalake --solo gold
 
 Lee el esquema de la copia local del lake (datalake/<zona>/<tabla>), que se genera con el mismo codigo, y
@@ -83,22 +82,25 @@ def ejecutar(sql: str, workgroup: str, perfil: str, region: str) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--lake", default="datalake")
-    p.add_argument("--perfil", default="ceiba")
-    p.add_argument("--region", default="us-east-2")
-    p.add_argument("--cuenta", default="888513851640")
+    p.add_argument("--perfil", default="ceiba-v2")
+    p.add_argument("--region", default="us-east-1")
+    p.add_argument("--cuenta", default="444704507024")
     p.add_argument("--prefijo", default="ceiba-retail")
     p.add_argument("--workgroup", default="ceiba-retail")
     p.add_argument("--solo", choices=ZONAS)
     a = p.parse_args()
 
+    identidad = athena(["sts", "get-caller-identity"], a.perfil, a.region)
+    if identidad["Account"] != a.cuenta:
+        sys.exit("La cuenta AWS activa no coincide con --cuenta.")
+    bucket = f"{a.prefijo}-{a.cuenta}-lakehouse"
     for zona in ([a.solo] if a.solo else ZONAS):
-        bucket = f"{a.prefijo}-{a.cuenta}-{zona}"
         db = f"ceiba_{zona}"
         for tabla, carpeta in datasets(Path(a.lake), zona):
             esquema = ds.dataset(str(Path(a.lake) / zona / carpeta), format="parquet").schema
             cols = ",\n  ".join(f"`{f.name}` {tipo_hive(f.type)}" for f in esquema)
             ddl = (f"CREATE EXTERNAL TABLE IF NOT EXISTS `{db}`.`{tabla}` (\n  {cols}\n)\n"
-                   f"STORED AS PARQUET\nLOCATION 's3://{bucket}/{carpeta}/'\n"
+                   f"STORED AS PARQUET\nLOCATION 's3://{bucket}/{zona}/{carpeta}/'\n"
                    f"TBLPROPERTIES ('parquet.compression'='SNAPPY')")
             ejecutar(ddl, a.workgroup, a.perfil, a.region)
             print(f"{db}.{tabla}  ({len(esquema)} columnas)")

@@ -1,6 +1,9 @@
-# Alertas de presupuesto: 10 USD (50 %), 20 USD (100 %) y pronostico del 100 %.
+# Alertas de presupuesto: 50 %, 100 % real y 100 % pronosticado.
 resource "aws_budgets_budget" "proyecto" {
-  name         = "${var.prefijo}-presupuesto"
+  lifecycle {
+    ignore_changes = all
+  }
+  name         = coalesce(var.nombre_presupuesto, "${var.prefijo}-presupuesto")
   budget_type  = "COST"
   limit_amount = tostring(var.presupuesto_usd)
   limit_unit   = "USD"

@@ -18,8 +18,9 @@ terraform {
 }
 
 provider "aws" {
-  region  = var.region
-  profile = var.aws_profile
+  region              = var.region
+  profile             = var.aws_profile
+  allowed_account_ids = [var.cuenta_aws_esperada]
 
   default_tags {
     tags = {
