@@ -44,7 +44,7 @@ $d = aws ecs describe-tasks --cluster $f.cluster --tasks $arn @aws --query "task
 Write-Host "Resultado: $d"
 Write-Host "--- Resumen del log ---" -ForegroundColor Cyan
 # --output text une los eventos con tabuladores: se separan para mostrar solo las lineas utiles
-$log = aws logs get-log-events --log-group-name $f.log_group --log-stream-name "spark/spark/$id" --start-from-head --limit 10000 @aws --query "events[].message" --output text
+$log = aws logs get-log-events --log-group-name $f.log_group --log-stream-name "spark/spark/$id" --limit 10000 @aws --query "events[].message" --output text
 ($log -split "`t") | Where-Object { $_ -match "^(BRONZE|SILVER|GOLD) |Traceback|^\w+(Error|Exception):" }
 if ($d.Split()[0] -ne "0") { throw "El job $Job termino con error (ver logs en CloudWatch: $($f.log_group))." }
 Write-Host "Job $Job terminado correctamente." -ForegroundColor Green

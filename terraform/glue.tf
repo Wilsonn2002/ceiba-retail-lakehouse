@@ -46,7 +46,7 @@ resource "aws_iam_role_policy" "glue_s3" {
 
 # ---------------- Jobs ----------------
 resource "aws_glue_job" "etl" {
-  for_each          = toset(["bronze", "silver", "gold"])
+  for_each          = var.habilitar_glue_etl ? toset(["bronze", "silver", "gold"]) : toset([])
   name              = "${var.prefijo}-${each.key}"
   role_arn          = aws_iam_role.glue.arn
   glue_version      = "5.0" # Spark 3.5, el mismo que se usa para probar en local
@@ -76,7 +76,7 @@ resource "aws_glue_job" "etl" {
 
 # ---------------- Crawlers (se ejecutan a demanda para registrar tablas en Athena) ----------------
 resource "aws_glue_crawler" "zona" {
-  for_each      = toset(["bronze", "silver", "gold"])
+  for_each      = var.habilitar_glue_etl ? toset(["bronze", "silver", "gold"]) : toset([])
   name          = "${var.prefijo}-${each.key}"
   role          = aws_iam_role.glue.arn
   database_name = aws_glue_catalog_database.zona[each.key].name

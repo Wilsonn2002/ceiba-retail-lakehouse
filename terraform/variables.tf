@@ -27,6 +27,12 @@ variable "correos_alerta" {
   type        = list(string)
 }
 
+variable "habilitar_glue_etl" {
+  description = "Crear los jobs y crawlers de AWS Glue. Dejar en false mientras la cuenta tenga denegado Glue ETL (CreateJob/CreateCrawler dan 'Account ... is denied access'); poner true cuando AWS lo habilite."
+  type        = bool
+  default     = false
+}
+
 variable "fargate_cpu" {
   description = "vCPU de la tarea Spark en Fargate (en unidades de 1024). Valores validos con 16 GB: 2048 o 4096"
   type        = number

@@ -1,4 +1,4 @@
-# Decisiones técnicas y evidencias
+﻿# Decisiones técnicas y evidencias
 
 Actualizado: 28 de noviembre de 2026.
 
@@ -61,6 +61,16 @@ cambios de estado de facturas ya presentes en la base), hay 161 facturas duplica
   con el docente o con el soporte de AWS. Opciones: (1) que el docente habilite Glue para la cuenta, o (2) pasar la cuenta al plan de pago
   (conserva los créditos, pero el gasto fuera de ellos se cobra; mantener el presupuesto de 20 USD).
 
+## 4c. Cuenta propia de AWS (1 de diciembre de 2026)
+Se creó un segundo proyecto de AWS, propiedad de un integrante, para probar Glue fuera de la cuenta compartida.
+- Infraestructura desplegada con Terraform y **estado propio** (bucket de estado y `backend` distintos; el estado de la
+  otra cuenta no se toca): 41 recursos (6 buckets, roles de Glue y de Fargate, Athena, presupuesto, 3 bases de catálogo, ECR/ECS).
+- Landing cargado en S3: 23 objetos, 366,58 MiB (idéntico al original), sin el lote 03.
+- **Glue sigue denegado**: `glue:CreateJob` y `glue:CreateCrawler` responden `Account ... is denied access`, con el rol creado
+  por Terraform y el script ya en S3. La cuenta está en plan FREE. En la cuenta compartida, que ya pasó a plan PAID, ocurre lo
+  mismo, por lo que cambiar de plan no basta. Hace falta que AWS habilite el servicio (caso de soporte).
+- Los jobs y crawlers de Glue quedaron definidos en Terraform, **apagados** con `habilitar_glue_etl = false`.
+  Para activarlos cuando AWS lo permita: `terraform apply -var habilitar_glue_etl=true`.
 ## 5. Riesgos abiertos
 1. **Tamaño del DW**: cargado, el modelo estrella ocupa ~625 MB. Si el proyecto Neon `ceiba-dw` tiene un límite menor
    (algunos planes gratuitos dan 0,5 GB), habrá que agregar `fact_ventas` (por día/tienda/producto) o quitar índices.
@@ -72,3 +82,4 @@ cambios de estado de facturas ya presentes en la base), hay 161 facturas duplica
    (separador `;`, decimales con coma, fechas dd/mm/aaaa, nombres de columna distintos y novedades de tiendas/cajas/horarios)
    se resolverán en la sustentación.
 5. **Datos personales**: `dim_cliente` no incluye email ni celular.
+
