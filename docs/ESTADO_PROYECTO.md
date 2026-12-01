@@ -1,6 +1,6 @@
 ﻿# Seguimiento del proyecto
 
-Última actualización: 30 de noviembre de 2026.
+Última actualización: 1 de diciembre de 2026.
 
 ## Progreso estimado
 
@@ -16,8 +16,10 @@ Actualmente, la base transaccional OLTP se encuentra restaurada
 y validada en Neon, y la capa Landing está implementada
 correctamente en Amazon S3.
 
-Continúa pendiente el despliegue de los Jobs y Crawlers de AWS
-Glue debido a las restricciones de creación de recursos de la cuenta.
+En la cuenta AWS `888513851640` (región `us-east-2`) el lakehouse ya
+tiene Bronze, Silver y Gold procesados y catalogados en AWS Glue. Las
+consultas de validación en Athena se documentan en
+`docs/EVIDENCIA_AVANCE_2.md`.
 
 Verificado previamente en local: restauración del dump,
 Landing, Bronze, Silver, Gold, carga del DW, endpoint
@@ -76,12 +78,12 @@ Landing, Bronze, Silver, Gold, carga del DW, endpoint
 
 ## Segundo entregable - 2 de diciembre
 
-- [ ] Procesamiento de los lotes 01 y 02 (probado en local; falta Glue).
-- [ ] Estandarización de los datos (reglas R1 a R6 con 8 pruebas unitarias; falta Glue).
-- [ ] Deduplicación en Silver (1 154 duplicados eliminados en local; falta Glue).
-- [ ] Validaciones mediante Athena.
-- [ ] Modelo estrella en Gold (generado y conciliado en local; falta Glue).
-- [ ] Primer endpoint de la API (`lambda/api`, probado contra un DW local; falta desplegar Lambda y API Gateway).
+- [x] Procesamiento de los lotes 01 y 02 (validado en Athena: 40 257 y 40 050 facturas).
+- [x] Estandarización de los datos (reglas R1 a R6 con 8 pruebas unitarias).
+- [x] Deduplicación en Silver (1 154 duplicados eliminados; 727 721 facturas y 0 llaves duplicadas).
+- [x] Validaciones mediante Athena (`ceiba_silver.reporte_calidad`, 18 reglas).
+- [x] Modelo estrella en Gold (2 630 521 líneas por $109 992 260 304,71).
+- [x] Primer endpoint de la API desplegado en AWS (`GET /salud` responde 200; rutas de datos pendientes de cargar el DW).
 
 ## Sustentación final - 9 de diciembre
 

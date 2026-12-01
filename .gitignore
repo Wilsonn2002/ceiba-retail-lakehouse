@@ -54,3 +54,4 @@ terraform/.build/
 terraform/backend.*.hcl
 !terraform/backend.example.hcl
 terraform/backend.hcl
+terraform/api/backend.hcl

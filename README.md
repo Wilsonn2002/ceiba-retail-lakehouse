@@ -418,15 +418,24 @@ El prototipo no requiere instalar dependencias de Node.js. La integración direc
 
 ## 13. API REST
 
-Se dispone del código correspondiente al endpoint inicial:
+La API se implementa con AWS Lambda y API Gateway HTTP API. La infraestructura
+está definida en `terraform/api/` y la guía de despliegue en `docs/DESPLIEGUE_API.md`.
+
+Rutas implementadas:
 
 ```text
-GET /ventas/mensuales
+GET /salud
+GET /ventas/mensuales?anio_mes=2026-08&limite=20
+GET /periodos
+GET /panel?anio_mes=2026-08
 ```
 
-La implementación contempla el uso de AWS Lambda y API Gateway para exponer información del Data Warehouse.
+La cadena de conexión del Data Warehouse se lee de AWS Secrets Manager
+(`ceiba-retail/dw-url`), nunca del código. La Lambda usa la capa `psycopg`
+generada con `scripts/empaquetar_api.ps1`.
 
-Está pendiente verificar su despliegue, conexión con Neon DW e integración con el frontend.
+Está pendiente aplicar la infraestructura en la cuenta AWS V2, cargar el DW de
+Neon y validar los endpoints desplegados.
 
 ## 14. Pruebas automatizadas
 

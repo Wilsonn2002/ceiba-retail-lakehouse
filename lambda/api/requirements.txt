@@ -1,0 +1,6 @@
+# Dependencias de la Lambda de la API.
+# La capa se construye con scripts/empaquetar_api.ps1.
+psycopg[binary]>=3.2,<4
+# psycopg lo requiere para Python < 3.13. Se declara de forma explicita porque
+# el fallback de pip sobre Windows no evalua el marcador contra el runtime 3.12.
+typing-extensions>=4.6
