@@ -30,9 +30,12 @@ El handler unico de la Lambda es `main.lambda_handler`, que enruta a los dos mod
 Sin este paso la API responde `500` porque el esquema `dw` no existe.
 
 ```powershell
-# Define primero la cadena del proyecto ceiba-dw
-$env:NEON_DW_URL = "postgresql://USUARIO:CLAVE@HOST/neondb?sslmode=require"
+# 1. Traer el modelo Gold desde S3 (si no existe datalake\gold en local)
+aws s3 sync "s3://ceiba-retail-888513851640-gold/" "datalake\gold\" `
+  --exclude "_SUCCESS" --profile ceiba --region us-east-2
 
+# 2. Cargar el DW (la carpeta datalake/ esta ignorada por Git)
+$env:NEON_DW_URL = "postgresql://USUARIO:CLAVE@HOST/neondb?sslmode=require"
 python scripts\cargar_dw.py
 ```
 
