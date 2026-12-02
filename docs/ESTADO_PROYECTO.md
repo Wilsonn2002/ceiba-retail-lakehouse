@@ -25,6 +25,10 @@ Verificado previamente en local: restauración del dump,
 Landing, Bronze, Silver, Gold, carga del DW, endpoint
 `/ventas/mensuales`, prototipo del tablero y `terraform validate`.
 
+El modelo estrella también está cargado en el proyecto Neon `ceiba-dw`
+(665 MB, agregados conciliados) y los cuatro endpoints de la API responden
+`200` contra esa base.
+
 ## Primer entregable - 30 de noviembre
 
 - [x] Análisis de requisitos.
@@ -85,12 +89,13 @@ Landing, Bronze, Silver, Gold, carga del DW, endpoint
 - [x] Modelo estrella en Gold (2 630 521 líneas por $109 992 260 304,71).
 - [x] Llaves sustitutas en las seis dimensiones y en las tres tablas de hechos (tienda, producto, canal, medio de pago, cliente y fecha).
 - [x] Agregados mensuales por tienda, canal y total, calculados en el DW.
-- [x] Primer endpoint de la API desplegado en AWS (`GET /salud` responde 200; rutas de datos pendientes de cargar el DW).
+- [x] Modelo estrella cargado en el segundo proyecto Neon `ceiba-dw` (665 MB; 0 huérfanos y agregados 2921/80/20 conciliados con `fact_ventas`).
+- [x] Endpoints de la API desplegados y verificados en vivo: `GET /salud`, `GET /periodos`, `GET /ventas/mensuales` y `GET /panel` responden `200`.
 
 ## Sustentación final - 9 de diciembre
 
-- [ ] Segundo proyecto Neon ceiba-dw (requiere publicar la cadena; el modelo se validó en un PostgreSQL 16 local).
-- [ ] Carga del modelo dimensional en Neon (`scripts/cargar_dw.py` verificado localmente: 12 tablas, 0 huérfanos y agregados conciliados).
+- [x] Segundo proyecto Neon ceiba-dw (cadena en el secreto `ceiba-retail/dw-url`; 673 MB).
+- [x] Carga del modelo dimensional en Neon (`scripts/cargar_dw.py --desde-secreto`: 12 tablas, 0 huérfanos y agregados conciliados).
 - [ ] API completa y documentada.
 - [ ] Orquestación mediante Step Functions.
 - [ ] Dashboard público.

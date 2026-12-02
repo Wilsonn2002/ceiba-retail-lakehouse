@@ -84,11 +84,25 @@ Se creó un segundo proyecto de AWS, propiedad de un integrante, para probar Glu
 - Verificación local del job: 0 ventas/pagos sin dimensión, 0 llaves sustitutas nulas y suma de líneas igual
   a la suma de cabeceras no anuladas.
 
+## 4e. Carga en Neon `ceiba-dw` (1 de diciembre de 2026)
+- El proyecto `ceiba-dw` (base `neondb`, rama `production`) tiene un límite de 1024 MB. El
+  esquema `dw` con llaves sustitutas ocupa 665 MB y la base completa 673 MB, así que cabe,
+  pero no junto a la versión anterior del modelo (624 MB).
+- La recarga es destructiva: `sql/dw_modelo_estrella.sql` hace `DROP SCHEMA dw CASCADE` al
+  inicio. El primer intento falló con `DiskFull` porque esa eliminación y la carga ocurrían
+  en la misma transacción; se ejecutó el `DROP SCHEMA` por separado (la base quedó en 8 MB)
+  y la recarga terminó bien.
+- La cadena vive solo en el secreto `ceiba-retail/dw-url`; `scripts/cargar_dw.py
+  --desde-secreto` la lee con `boto3` (por eso `requirements-dev.txt` incluye `boto3` y
+  `botocore[crt]`, necesario con `aws login`).
+- La Lambda empaqueta `lambda/api` en cada `terraform apply`. Si se cambia el SQL de
+  `dashboard_api.py` o `handler.py` hay que volver a aplicar Terraform; un `500` con
+  `UndefinedColumn` en CloudWatch suele indicar que quedó desplegado el paquete anterior.
+
 ## 5. Riesgos abiertos
-1. **Tamaño del DW**: con llaves sustitutas y agregados, el esquema `dw` ocupa 665 MB
-   (`fact_ventas` 533 MB y `fact_pagos` 109 MB). Si el proyecto Neon `ceiba-dw` tiene un límite menor
-   (algunos planes gratuitos dan 0,5 GB), habrá que agregar `fact_ventas` (por día/tienda/producto) o quitar índices.
-   Verificar el límite real en Neon antes de cargar.
+1. **Tamaño del DW**: el esquema `dw` ocupa 665 MB en un proyecto de 1024 MB, sin margen
+   para una segunda copia. Antes de recargar hay que eliminar el esquema anterior y, si el
+   modelo crece, agregar `fact_ventas` (por día/tienda/producto) o quitar índices.
 2. **Permisos de creación en AWS** sin comprobar. `terraform plan` solo prueba lectura; el primer `apply` puede
    fallar por SCP o IAM (en especial `aws_budgets_budget` e IAM).
 3. **Costo**: Glue cobra por DPU-hora; cada job está limitado a 30 min y 2 workers. Ejecutar de uno en uno y revisar el presupuesto.

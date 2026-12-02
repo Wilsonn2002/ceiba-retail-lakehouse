@@ -6,6 +6,10 @@
 Reconstruye el esquema con sql/dw_modelo_estrella.sql (llaves sustitutas y grano declarado),
 carga dimensiones y hechos con COPY y calcula las tablas de agregados. Todo ocurre en una
 sola transaccion: si algo falla, el DW queda como estaba. Es idempotente.
+
+En Neon el proyecto limita a 1024 MB y el esquema ocupa 665 MB: si ya existe un `dw`
+anterior, ejecutar antes `DROP SCHEMA IF EXISTS dw CASCADE;` (fuera de esta transaccion)
+para que quepa una sola copia; de lo contrario COPY falla con DiskFull.
 """
 import argparse
 import io

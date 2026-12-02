@@ -46,6 +46,11 @@ El script reconstruye `dw` en una sola transacción, carga las seis dimensiones
 (llaves sustitutas `bigint`), las tres tablas de hechos y calcula los agregados
 `agg_ventas_mes_tienda`, `agg_ventas_mes_canal` y `agg_ventas_mes`.
 
+El proyecto `ceiba-dw` tiene un límite de 1024 MB y el esquema `dw` ocupa 665 MB,
+así que no caben dos versiones a la vez. Si la base ya tiene un `dw` anterior,
+ejecutar antes `DROP SCHEMA IF EXISTS dw CASCADE;` (o hacerlo con `psql`); de lo
+contrario la carga falla con `DiskFull`.
+
 ## 2. Construir la capa de dependencias
 
 ```powershell
@@ -121,6 +126,19 @@ Si `/salud` responde y `/ventas/mensuales` devuelve `500`, revisar en este orden
 1. Que el secreto `ceiba-retail/dw-url` tenga una version `AWSCURRENT`.
 2. Que el DW tenga cargadas las tablas `dw.*` y la vista `dw.v_ventas_mensuales`.
 3. Los logs de la Lambda en CloudWatch (`/aws/lambda/ceiba-retail-api`).
+
+Si el log muestra `Dashboard API: UndefinedColumn`, el paquete de la Lambda quedo
+desactualizado: `terraform apply` vuelve a comprimir `lambda/api` y publica el codigo
+actual.
+
+Estado verificado el 1 de diciembre de 2026 sobre `ceiba-dw`:
+
+| Ruta | Resultado | Tiempo |
+|---|---|---|
+| `GET /salud` | `200` | 0,6 s |
+| `GET /periodos` | `200`, 20 periodos | 2,9 s |
+| `GET /ventas/mensuales?anio_mes=2026-08&limite=3` | `200`, BOG021 / SOA003 / BOG019 | 1,3 s |
+| `GET /panel?anio_mes=2026-08` | `200`, 150 tiendas, 4 canales, 10 productos | 1,1 s |
 
 ## 7. Destruir
 

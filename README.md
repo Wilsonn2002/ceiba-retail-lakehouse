@@ -68,7 +68,7 @@ flowchart TD
     O["Terraform / IAM / AWS Budgets"] -.-> D
 ```
 
-El diagrama representa la arquitectura objetivo. La implementación actual cuenta con las cuatro capas de datos en S3, consultas validadas en Athena y un prototipo web local. El despliegue de Glue Jobs, Crawlers, Step Functions y la integración definitiva de la API continúa pendiente.
+El diagrama representa la arquitectura objetivo. La implementación actual cuenta con las cuatro capas de datos en S3, consultas validadas en Athena, el modelo estrella cargado en Neon, la API desplegada y un prototipo web local. El despliegue de Glue Jobs, Crawlers y Step Functions continúa pendiente.
 
 ## 5. Tecnologías utilizadas
 
@@ -284,7 +284,9 @@ python scripts\cargar_dw.py --desde-secreto
 
 `--desde-secreto` lee la cadena desde Secrets Manager (`ceiba-retail/dw-url`), de
 modo que no se escribe en el repositorio ni en el chat. La carga valida
-integridad referencial y concilia los agregados.
+integridad referencial y concilia los agregados. Carga ejecutada el 1 de diciembre:
+12 tablas, 665 MB, 0 huérfanos y $109.992.260.304,71 tanto en `fact_ventas` como en
+`agg_ventas_mes`.
 
 ## 10. Almacenamiento actual en Amazon S3
 
@@ -472,15 +474,16 @@ La cadena de conexión del Data Warehouse se lee de AWS Secrets Manager
 (`ceiba-retail/dw-url`), nunca del código. La Lambda usa la capa `psycopg`
 generada con `scripts/empaquetar_api.ps1`.
 
-Está pendiente aplicar la infraestructura en la cuenta AWS V2, cargar el DW de
-Neon y validar los endpoints desplegados.
+El modelo estrella está cargado en el proyecto Neon `ceiba-dw` (665 MB, 0 huérfanos,
+agregados conciliados) y las cuatro rutas responden `200` en
+`https://7dx5u2m3rj.execute-api.us-east-2.amazonaws.com/`.
 
 ## 14. Pruebas automatizadas
 
 La ejecución local de pruebas registró:
 
-- 15 pruebas aprobadas.
-- 1 prueba omitida debido a que la conexión con Neon DW no estaba configurada en el entorno de validación.
+- 18 pruebas aprobadas.
+- 1 prueba omitida (requiere una conexión de escritura al DW; la carga se valida aparte con `scripts/cargar_dw.py`).
 
 Las pruebas cubren componentes del procesamiento y validaciones implementadas.
 
@@ -561,14 +564,14 @@ Los valores de facturación corresponden a una consulta puntual y pueden cambiar
 - [x] Prototipo web local.
 - [x] Código del primer endpoint REST.
 - [x] Configuración del presupuesto.
+- [x] Carga del modelo estrella y los agregados en Neon Data Warehouse.
+- [x] API REST desplegada y validada (`/salud`, `/periodos`, `/ventas/mensuales`, `/panel`).
 
 ### Componentes pendientes
 
 - [ ] Creación y ejecución administrada de Glue Jobs.
 - [ ] Creación y ejecución de Glue Crawlers.
 - [ ] Validación definitiva de todas las tablas catalogadas.
-- [ ] Verificación de la carga en Neon Data Warehouse.
-- [ ] Despliegue y validación de la API REST.
 - [ ] Integración del tablero con la API.
 - [ ] Orquestación mediante AWS Step Functions.
 - [ ] Implementación de filtros y mapa geográfico.

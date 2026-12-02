@@ -137,12 +137,22 @@ sustitutas nulas, suma de líneas igual a la suma de cabeceras no anuladas
 (109 992 260 304,71) y 1 meta descartada (`BOG025`, 2026-09, tienda inexistente en
 la dimensión).
 
-### 6. Modelo estrella cargado en PostgreSQL 16
+### 6. Modelo estrella cargado en PostgreSQL 16 y en Neon `ceiba-dw`
 
-No hay cadena del proyecto Neon `ceiba-dw` en el equipo ni en el repositorio. Para
-no dejar el criterio sin verificar, la carga se ejecutó de extremo a extremo con el
-mismo `scripts/cargar_dw.py` y el mismo DDL contra un PostgreSQL 16 local. Cambiar a
-Neon solo requiere la cadena (`--url` o `--desde-secreto`).
+La carga se ensayó primero con el mismo `scripts/cargar_dw.py` y el mismo DDL contra
+un PostgreSQL 16 local y después se ejecutó contra el proyecto Neon `ceiba-dw`
+(base `neondb`, rama `production`, plan con límite de 1024 MB) leyendo la cadena de
+Secrets Manager:
+
+```powershell
+python scripts\cargar_dw.py --desde-secreto
+```
+
+En Neon, el esquema `dw` ocupa **665 MB** y la base completa **673 MB**. El primer
+intento falló con `DiskFull` porque el esquema anterior (624 MB, sin llaves
+sustitutas) seguía en la base mientras la transacción construía el nuevo modelo;
+se eliminó ese esquema obsoleto (`DROP SCHEMA dw CASCADE`, la base quedó en 8 MB) y
+la recarga terminó con `EXIT=0`.
 
 ```text
 dw.dim_fecha: 730 filas
@@ -160,6 +170,22 @@ dw.agg_ventas_mes: 20 filas
 ventas en fact_ventas:  109992260304.71
 ventas en agregados:    109992260304.71
 integridad referencial: 0 huerfanas; llaves del grano: 0 duplicadas
+```
+
+Comprobaciones adicionales sobre Neon, después de la carga:
+
+```text
+base: neondb
+tamaño base: 673 MB
+tamaño esquema dw: 665 MB
+dim_canal: canal_key, cod_canal, nombre, es_digital
+fact_ventas: tienda_key, prefijo, numero, linea, fecha_key, hora, canal_key,
+             cliente_key, producto_key, cantidad, precio_unitario, descuento_linea,
+             iva_linea, total_linea, es_contingencia, fuente
+ventas 2026-08: 5 966 555 915,37 | 39 063 facturas | 146 558 líneas | 148 tiendas
+0 ventas sin tienda/producto/cliente/fecha; 0 ventas con canal inexistente
+0 pagos sin fecha/tienda/medio de pago
+agregados: 2921 / 80 / 20 filas
 ```
 
 Agregados mensuales (últimos tres meses):
@@ -182,18 +208,28 @@ Contra este DW pasan las 11 pruebas de `pytest tests/test_api.py
 tests/test_api_main.py -q`, y `/panel` devuelve 150 tiendas, 4 canales y 10
 productos para 2026-08.
 
-### 7. Endpoint contra el DW local
+### 7. Endpoint contra el DW en Neon
 
-Con el DW local, el mismo código de la Lambda responde:
+Con la cadena publicada en `ceiba-retail/dw-url` y el modelo cargado, el endpoint
+desplegado en `https://7dx5u2m3rj.execute-api.us-east-2.amazonaws.com/` responde:
 
-```text
-GET /panel?anio_mes=2026-08  -> 200, 150 tiendas, 4 canales, 10 productos
-GET /periodos                -> 200, 2026-08, 2026-07, 2026-06, 2026-05, ...
-GET /ventas/mensuales?anio_mes=2026-08&limite=3 -> 200 (BOG021, SOA003, BOG019)
-```
+| Ruta | Resultado | Tiempo |
+|---|---|---|
+| `GET /salud` | `200` `{"estado": "ok"}` | 0,6 s |
+| `GET /periodos` | `200` con 20 periodos (2026-08 … 2025-01) | 2,9 s |
+| `GET /ventas/mensuales?anio_mes=2026-08&limite=3` | `200` (BOG021, SOA003, BOG019) | 1,3 s |
+| `GET /panel?anio_mes=2026-08` | `200` con 150 tiendas, 4 canales y 10 productos | 1,1 s |
+| `GET /panel?anio_mes=2026-09` | `404` periodo sin datos | — |
 
-El endpoint desplegado en AWS sigue en `500` para las rutas de datos hasta que se
-publique la cadena del DW de Neon; `GET /salud` responde `200`.
+El primer despliegue de `/panel` devolvió `500` con `Dashboard API: UndefinedColumn`
+en CloudWatch: el paquete de la Lambda todavía unía `dim_canal` por `cod_canal`,
+columna que el hecho ya no tiene. Se volvió a aplicar Terraform
+(`terraform apply`: `0 added, 1 changed, 0 destroyed`) para publicar el código actual
+y todas las rutas quedaron en `200`.
+
+El endpoint sirve el mismo contenido que el DW local: BOG021 encabeza 2026-08 con
+191 753 371,47 y 96,1 % de cumplimiento; los canales suman 4 404 722 842,17 (tienda
+física), 705 883 311,70 (web), 645 351 697,00 (app) y 210 598 064,50 (teléfono).
 
 ## Despliegue del endpoint
 
@@ -219,13 +255,15 @@ de logs en CloudWatch.
 | Ruta | Resultado |
 |---|---|
 | `GET /salud` | `200` con `{"estado": "ok"}` |
-| `GET /ventas/mensuales` | `500` (esperado: el secreto aún no tiene valor `AWSCURRENT`) |
-| `GET /periodos` | `500` (esperado: ídem) |
-| `GET /panel` | `500` (esperado: ídem) |
+| `GET /ventas/mensuales` | `200` con las tiendas del periodo |
+| `GET /periodos` | `200` con 20 periodos |
+| `GET /panel` | `200` con 150 tiendas, 4 canales y 10 productos |
 
-Los logs de CloudWatch confirman que la Lambda carga `psycopg` correctamente y
-que el único fallo es `ResourceNotFoundException ... staging label: AWSCURRENT`,
-es decir, falta publicar la cadena del DW y cargar el modelo Gold.
+Los resultados y tiempos están en la sección 7. Antes de publicar la cadena, las
+rutas de datos respondían `500` con `ResourceNotFoundException ... staging label:
+AWSCURRENT`; después de cargar el DW, `/panel` volvió a fallar una vez con
+`UndefinedColumn` porque la Lambda tenía empaquetado el código anterior, y se
+corrigió con un nuevo `terraform apply`.
 
 ## Cierre de los criterios del avance 2
 
@@ -237,12 +275,12 @@ es decir, falta publicar la cadena del DW y cargar el modelo Gold.
 | Validaciones mediante Athena | Cumplido |
 | Modelo estrella con grano declarado | Cumplido y validado en Athena y en el DW |
 | Llaves sustitutas en dimensiones y hechos | Cumplido: 6 dimensiones y 3 hechos; 0 nulos y 0 huérfanos |
-| Carga de dimensiones y agregados en el DW | Verificada en PostgreSQL 16 local; falta ejecutarla contra Neon `ceiba-dw` |
-| Al menos un endpoint de la API | Desplegado: `GET /salud` responde 200; rutas de datos verificadas contra el DW local |
+| Carga de dimensiones y agregados en el DW | Cumplido en Neon `ceiba-dw`: 665 MB, agregados 2921/80/20 conciliados |
+| Al menos un endpoint de la API | Cumplido: `/salud`, `/periodos`, `/ventas/mensuales` y `/panel` responden `200` |
 
-## Pendiente para cerrar el endpoint
+## Reproducción de la carga
 
-1. Publicar la cadena del proyecto Neon `ceiba-dw` (una sola vez):
+1. Publicar la cadena del proyecto Neon `ceiba-dw` en el secreto (una sola vez):
 
    ```powershell
    aws secretsmanager put-secret-value `
@@ -257,5 +295,13 @@ es decir, falta publicar la cadena del DW y cargar el modelo Gold.
    python scripts\cargar_dw.py --desde-secreto
    ```
 
-3. Probar los endpoints en vivo (`docs/DESPLIEGUE_API.md`). La infraestructura ya
-   está aplicada; no requiere otro `terraform apply`.
+3. Si el proyecto ya tenía un esquema `dw` de una versión anterior, liberarlo antes de
+   recargar (el plan de 1024 MB no admite dos copias del modelo):
+
+   ```sql
+   DROP SCHEMA IF EXISTS dw CASCADE;
+   ```
+
+4. Probar los endpoints en vivo (`docs/DESPLIEGUE_API.md`). La infraestructura ya
+   está aplicada; si cambia el código de `lambda/api`, hay que repetir
+   `terraform apply` para volver a empaquetarlo.

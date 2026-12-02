@@ -3,4 +3,6 @@ pandas
 pyarrow
 openpyxl
 psycopg[binary]
+boto3
+botocore[crt]
 pytest
