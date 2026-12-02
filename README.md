@@ -480,10 +480,9 @@ agregados conciliados) y las cuatro rutas responden `200` en
 
 ## 14. Pruebas automatizadas
 
-La ejecución local de pruebas registró:
-
-- 18 pruebas aprobadas.
-- 1 prueba omitida (requiere una conexión de escritura al DW; la carga se valida aparte con `scripts/cargar_dw.py`).
+La ejecución de pruebas registró **19 aprobadas y 0 omitidas**: 11 de la API contra el
+DW de Neon (`pytest tests/test_api.py tests/test_api_main.py`, con `DW_URL` apuntando
+al secreto) y 8 de las reglas de Silver en Spark 3.5.4 dentro de Docker.
 
 Las pruebas cubren componentes del procesamiento y validaciones implementadas.
 

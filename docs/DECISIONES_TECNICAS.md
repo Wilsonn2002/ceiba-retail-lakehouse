@@ -21,7 +21,7 @@ en Docker. Esto valida el código; **no** reemplaza el despliegue en AWS/Neon.
 | Landing | `scripts/cargar_landing.py` | 14 tablas OLTP + 3 catálogos + lotes 01 y 02 |
 | Bronze / Silver / Gold | `scripts/ejecutar_pipeline_local.ps1` | ver sección 4 |
 | Pruebas unitarias de reglas | `ejecutar_pipeline_local.ps1 -Pruebas` | 8 pasan (Spark) |
-| API | `pytest tests/test_api.py` | 8 pasan, incluida una consulta contra el DW local |
+| API | `pytest tests/test_api.py tests/test_api_main.py` | 11 pasan, incluida una consulta real al DW de Neon |
 
 ## 3. Reglas de calidad (Silver)
 Implementadas en `glue/ceiba_etl/silver_rules.py`:

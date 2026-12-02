@@ -29,6 +29,26 @@ infraestructura ni datos.
 - `ceiba_silver`: 18 tablas (incluye `reporte_calidad`).
 - `ceiba_gold`: 9 tablas (6 dimensiones y 3 tablas de hechos).
 
+## Conteos por capa verificados en Athena
+
+| Métrica | Bronze | Silver | Gold |
+|---|---:|---:|---:|
+| Facturas | 728 875 | 727 721 | — |
+| Líneas de detalle | 2 662 441 | 2 658 236 | 2 630 521 (`fact_ventas`) |
+| Pagos | 756 721 | 755 506 | 747 710 (`fact_pagos`) |
+
+Desglose de Bronze (cada valor es un `count(*)` en Athena):
+
+- Facturas: 648 246 (`oltp_factura`) + 40 419 (`lote_01_facturas`) + 40 210 (`lote_02_ventas`).
+- Líneas: 2 360 406 (`oltp_detalle_factura`) + 151 280 (`lote_01_detalle_factura`)
+  + 150 755 (`sum(cardinality(detalle))` del JSONL del lote 02).
+- Pagos: 673 044 (`oltp_pago_factura`) + 41 952 (`lote_01_pagos_factura`)
+  + 41 725 (`sum(cardinality(pagos))` del lote 02).
+
+La diferencia Bronze → Silver es la deduplicación: **1 154 facturas** y las
+**4 205 líneas / 1 215 pagos** asociados a las versiones descartadas. Gold excluye
+además las facturas anuladas: **27 715 líneas** y **7 796 pagos** menos que Silver.
+
 ## Consultas de validación
 
 ### 1. Conteo de facturas en Silver
@@ -205,8 +225,9 @@ Vista de consumo `dw.v_ventas_mensuales` para 2026-08:
 | BOG019 | Ceiba Hiper Cedritos | 160 076 104,99 | 926 | 177 000 000,00 | 90,4 |
 
 Contra este DW pasan las 11 pruebas de `pytest tests/test_api.py
-tests/test_api_main.py -q`, y `/panel` devuelve 150 tiendas, 4 canales y 10
-productos para 2026-08.
+tests/test_api_main.py -q` (incluida una consulta real a Neon) y las 8 de
+`tests/test_reglas_silver.py` en Spark dentro de Docker: 19 aprobadas, 0 omitidas.
+Además, `/panel` devuelve 150 tiendas, 4 canales y 10 productos para 2026-08.
 
 ### 7. Endpoint contra el DW en Neon
 
@@ -272,7 +293,7 @@ corrigió con un nuevo `terraform apply`.
 | Procesamiento de los lotes 01 y 02 | Cumplido y validado en Athena |
 | Estandarización Silver | Cumplido |
 | Deduplicación (1 154 eliminados, 0 llaves duplicadas) | Cumplido y validado |
-| Validaciones mediante Athena | Cumplido |
+| Validaciones mediante Athena | Cumplido: conteos por capa (728 875 → 727 721 facturas) y 18 reglas de calidad |
 | Modelo estrella con grano declarado | Cumplido y validado en Athena y en el DW |
 | Llaves sustitutas en dimensiones y hechos | Cumplido: 6 dimensiones y 3 hechos; 0 nulos y 0 huérfanos |
 | Carga de dimensiones y agregados en el DW | Cumplido en Neon `ceiba-dw`: 665 MB, agregados 2921/80/20 conciliados |
