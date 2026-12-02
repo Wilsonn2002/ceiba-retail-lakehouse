@@ -646,3 +646,11 @@ Las referencias anteriores a la infraestructura V1
 se conservan como historial del proyecto.
 
 [Evidencia del despliegue V2](docs/EVIDENCIA_DESPLIEGUE_AWS_V2.md)
+
+
+> **Actualizacion del 2 de diciembre de 2026:** La infraestructura
+> principal se consolido en AWS V2 (us-east-1).
+> API oficial: https://jdq1t8jlhg.execute-api.us-east-1.amazonaws.com
+> Consultar [evidencias V2](docs/EVIDENCIA_AVANCE_2_V2.md).
+> Las referencias anteriores a AWS V1 son historicas.
+
