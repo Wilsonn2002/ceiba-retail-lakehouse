@@ -126,7 +126,23 @@ let data=null, filtered=[], page=0, selected=null, map=null, layer=null, serial=
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function state(text,kind=''){ $('status').className='status '+kind; $('statusText').textContent=text; }
 function fail(msg){$('error').textContent=msg;$('error').classList.remove('hidden');state('Error de conexión','error')}
-async function get(path){const r=await fetch('/api'+path,{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Error HTTP '+r.status);return j}
+const API_BASE = "https://jdq1t8jlhg.execute-api.us-east-1.amazonaws.com";
+
+async function get(path) {
+    const respuesta = await fetch(API_BASE + path, {
+        cache: "no-store"
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+        throw new Error(
+            datos.error || "Error HTTP " + respuesta.status
+        );
+    }
+
+    return datos;
+}
 function options(id,items,first){const n=$(id),old=n.value;n.replaceChildren(new Option(first,''),...items.map(v=>new Option(v,v)));if(items.includes(old))n.value=old}
 function drawBars(id,items,label,val,formatter){const root=$(id);root.replaceChildren();root.className='';if(!items.length){root.append(el('div','Sin resultados','empty'));return}const max=Math.max(1,...items.map(x=>Math.max(0,num(val(x)))));for(const item of items){const row=el('div',undefined,'barrow'),line=el('div',undefined,'barlabel'),name=el('span',label(item));line.append(name,el('b',formatter(val(item))));const track=el('div',undefined,'track'),fill=el('div',undefined,'fill');fill.style.width=(Math.max(0,num(val(item)))/max*100)+'%';track.append(fill);row.append(line,track);root.append(row)}}
 function detail(t){selected=t?.cod_tienda??null;$('detalleNombre').textContent=t?.nombre_tienda||'Detalle de tienda';$('detalleUbicacion').textContent=t?[t.nombre_municipio,t.nombre_departamento,t.region].filter(Boolean).join(' · '):'Selecciona una tienda del mapa o del listado.';$('detalleCodigo').textContent=t?.cod_tienda||'—';$('detalleDatos').replaceChildren();if(!t)return;const fields=[['Ventas',money.format(num(t.venta_total))],['Facturas',int.format(num(t.facturas))],['Meta',t.meta_venta==null?'Sin meta':money.format(t.meta_venta)],['Cumplimiento',pct(t.cumplimiento_pct)],['Formato',t.formato||'No disponible'],['Zona',t.cod_zona||'No disponible'],['Área de venta',t.area_venta_m2==null?'No disponible':int.format(t.area_venta_m2)+' m²'],['Ubicación',validCoord(t)?Number(t.latitud).toFixed(5)+', '+Number(t.longitud).toFixed(5):'Sin coordenadas válidas']];for(const [a,b] of fields){const d=el('div');d.append(el('span',a),el('b',b));$('detalleDatos').append(d)}}
