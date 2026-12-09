@@ -1,62 +1,138 @@
-"""Reglas de calidad de Silver (funciones puras sobre DataFrames, probadas en tests/).
 
-R1  Un registro es unico por su llave de negocio; gana la version con mayor updated_at.
-    Si hay empate gana la fuente mas reciente (lote_02 > lote_01 > oltp).
-R2  Las lineas de detalle y los pagos se toman SOLO de la fuente de la version ganadora de la factura.
-R3  Documentos (tipo y numero) se normalizan: recorte de espacios y tipo en mayusculas.
-R4  cufe vacio -> es_contingencia = true. Cliente vacio -> consumidor final (cliente_key = 0).
-R5  Facturas con estado 'A' (anulada) se conservan en Silver con es_anulada = true.
-R6  cod_municipio_dane se valida contra DIVIPOLA (municipio_valido).
-"""
-from pyspark.sql import Window, functions as F
+"""Reglas de calidad y normalizacion de la capa Silver."""
 
-RANK_FUENTE = {"oltp": 0, "lote_01": 1, "lote_02": 2}
+from pyspark.sql import Window, functions as funciones
+
+
+# Prioridad de las fuentes cuando existen registros repetidos
+
+RANK_FUENTE = {
+    "oltp": 0,
+    "lote_01": 1,
+    "lote_02": 2,
+    "lote_03": 3,
+}
+
 FMT_TS = "yyyy-MM-dd HH:mm:ss[.SSSSSS]X"
 
 
-def ultima_version(df, llaves, orden=("updated_at", "src_rank")):
-    """R1: deja una fila por llave, la mas reciente."""
-    w = Window.partitionBy(*llaves).orderBy(*[F.col(c).desc_nulls_last() for c in orden])
-    return df.withColumn("_rn", F.row_number().over(w)).filter(F.col("_rn") == 1).drop("_rn")
+def ultima_version(
+    dataframe,
+    llaves,
+    orden=("updated_at", "src_rank")
+):
+    """Conserva el registro mas reciente por llave de negocio."""
 
+    ventana = Window.partitionBy(*llaves).orderBy(
+        *[
+            funciones.col(columna).desc_nulls_last()
+            for columna in orden
+        ]
+    )
 
-def ts_csv(col):
-    """Texto '2026-07-12 17:04:06-05' (CSV/OLTP) o '2026-08-19T16:34:26Z' (JSON) -> timestamp UTC."""
-    t = F.trim(F.col(col))
-    return F.coalesce(F.to_timestamp(t, FMT_TS), F.to_timestamp(t))
-
-
-def vacio_a_nulo(col):
-    return F.when(F.trim(F.col(col)) == "", None).otherwise(F.trim(F.col(col)))
-
-
-def normalizar_documento(df, tipo, numero):
-    """R3."""
     return (
-        df.withColumn(tipo, F.upper(vacio_a_nulo(tipo)))
-        .withColumn(numero, vacio_a_nulo(numero))
+        dataframe
+        .withColumn(
+            "_rn",
+            funciones.row_number().over(ventana)
+        )
+        .filter(funciones.col("_rn") == 1)
+        .drop("_rn")
     )
 
 
-def marcar_factura(df):
-    """R4 y R5."""
+def ts_csv(columna):
+    """Convierte fechas de texto a timestamp."""
+
+    texto_fecha = funciones.trim(
+        funciones.col(columna)
+    )
+
+    return funciones.coalesce(
+        funciones.to_timestamp(texto_fecha, FMT_TS),
+        funciones.to_timestamp(texto_fecha)
+    )
+
+
+def vacio_a_nulo(columna):
+    """Convierte las cadenas vacias en valores nulos."""
+
+    texto = funciones.trim(
+        funciones.col(columna)
+    )
+
     return (
-        df.withColumn("es_contingencia", F.col("cufe").isNull())
-        .withColumn("es_anulada", F.col("estado") == "A")
+        funciones.when(texto == "", None)
+        .otherwise(texto)
+    )
+
+
+def normalizar_documento(dataframe, tipo, numero):
+    """Normaliza el tipo y numero de documento."""
+
+    return (
+        dataframe
         .withColumn(
-            "cliente_key",
-            F.when(F.col("cliente_num_doc").isNull(), F.lit(0).cast("long")).otherwise(
-                F.xxhash64(F.col("cliente_tipo_doc"), F.col("cliente_num_doc"))
-            ),
+            tipo,
+            funciones.upper(vacio_a_nulo(tipo))
+        )
+        .withColumn(
+            numero,
+            vacio_a_nulo(numero)
         )
     )
 
 
-def tomar_de_fuente_ganadora(hijos, ganadoras, llaves):
-    """R2: conserva solo las filas hijas que vienen de la misma fuente que la factura ganadora."""
-    g = ganadoras.select(*llaves, F.col("src_rank").alias("_rank_ganador"))
+def marcar_factura(dataframe):
+    """Identifica facturas anuladas y de contingencia."""
+
     return (
-        hijos.join(g, llaves, "inner")
-        .filter(F.col("src_rank") == F.col("_rank_ganador"))
+        dataframe
+        .withColumn(
+            "es_contingencia",
+            funciones.col("cufe").isNull()
+        )
+        .withColumn(
+            "es_anulada",
+            funciones.col("estado") == "A"
+        )
+        .withColumn(
+            "cliente_key",
+            funciones.when(
+                funciones.col("cliente_num_doc").isNull(),
+                funciones.lit(0).cast("long")
+            ).otherwise(
+                funciones.xxhash64(
+                    funciones.col("cliente_tipo_doc"),
+                    funciones.col("cliente_num_doc")
+                )
+            )
+        )
+    )
+
+
+def tomar_de_fuente_ganadora(
+    hijos,
+    ganadoras,
+    llaves
+):
+    """Conserva los detalles y pagos de la factura ganadora."""
+
+    facturas_ganadoras = ganadoras.select(
+        *llaves,
+        funciones.col("src_rank").alias("_rank_ganador")
+    )
+
+    return (
+        hijos
+        .join(
+            facturas_ganadoras,
+            llaves,
+            "inner"
+        )
+        .filter(
+            funciones.col("src_rank")
+            == funciones.col("_rank_ganador")
+        )
         .drop("_rank_ganador")
     )
